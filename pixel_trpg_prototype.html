@@ -17,11 +17,39 @@
     }
     .pixelated { image-rendering: pixelated; image-rendering: crisp-edges; }
     @keyframes idleBob { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-3px); } }
-    @keyframes hitShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+    @keyframes atkShakePlayer {
+      0% { transform: translateX(0) scale(1); }
+      20% { transform: translateX(10px) rotate(4deg) scale(1.06); }
+      45% { transform: translateX(-5px) rotate(-3deg); }
+      70% { transform: translateX(6px) rotate(2deg); }
+      100% { transform: translateX(0) scale(1); }
+    }
+    @keyframes atkShakeEnemy {
+      0% { transform: translateX(0) scale(1); }
+      20% { transform: translateX(-10px) rotate(-4deg) scale(1.06); }
+      45% { transform: translateX(5px) rotate(3deg); }
+      70% { transform: translateX(-6px) rotate(-2deg); }
+      100% { transform: translateX(0) scale(1); }
+    }
+    @keyframes hitBurstAnim {
+      0% { opacity: 0; transform: scale(0.45) rotate(-14deg); }
+      22% { opacity: 1; transform: scale(1.18) rotate(5deg); }
+      62% { opacity: 0.95; transform: scale(1.0) rotate(0deg); }
+      100% { opacity: 0; transform: scale(1.28) rotate(8deg); }
+    }
+    @keyframes hitDmgPop {
+      0% { opacity: 0; transform: translate(-50%, 6px) scale(0.7); }
+      22% { opacity: 1; transform: translate(-50%, -8px) scale(1.12); }
+      78% { opacity: 1; transform: translate(-50%, -18px) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -26px) scale(0.95); }
+    }
     @keyframes diceSpin { 0% { transform: rotate(-15deg) scale(0.92); } 50% { transform: rotate(15deg) scale(1.08); } 100% { transform: rotate(0deg) scale(1); } }
     @keyframes pulseTurn { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
     .anim-bob { animation: idleBob 1.3s ease-in-out infinite; }
-    .anim-shake { animation: hitShake 0.26s ease-in-out 2; }
+    .anim-atk-player { animation: atkShakePlayer 0.36s ease-out 1; }
+    .anim-atk-enemy { animation: atkShakeEnemy 0.36s ease-out 1; }
+    .anim-hit-burst { animation: hitBurstAnim 0.46s ease-out forwards; }
+    .anim-hit-dmg { animation: hitDmgPop 0.56s ease-out forwards; }
     .anim-spin { animation: diceSpin 0.13s linear infinite; }
     .anim-turn { animation: pulseTurn 0.8s ease-in-out infinite; }
     .rpg-stage {
@@ -32,7 +60,7 @@
   </style>
 </head>
 <body class="antialiased m-0 p-0 min-w-0">
-  <div id="app" class="max-w-7xl mx-auto p-2.5 sm:p-4 space-y-2.5"></div>
+  <div id="app" class="max-w-7xl mx-auto p-2 sm:p-4 flex flex-col gap-2 sm:gap-2.5"></div>
   <script>
   // =========================================================================
   // 1. MASTER DATA v2.3 (Weapon Dice: Common 1d6 / Rare 2d4 / Epic 3d4 / Leg 3d6)
