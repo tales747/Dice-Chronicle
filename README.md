@@ -12,4 +12,5 @@
 
 ## 프로토타입 실행 방법
 
-별도의 빌드 과정 없이 [`pixel_trpg_prototype.html`](./pixel_trpg_prototype.html) 파일을 웹 브라우저에서 직접 열면 바로 플레이할 수 있습니다.
+- **웹에서 바로 플레이 (GitHub Pages):** [https://tales747.github.io/Dice-Chronicle/](https://tales747.github.io/Dice-Chronicle/)
+- **로컬 실행:** 별도의 빌드 과정 없이 [`pixel_trpg_prototype.html`](./pixel_trpg_prototype.html) 파일을 웹 브라우저에서 직접 열면 바로 플레이할 수 있습니다.
