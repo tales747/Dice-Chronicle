@@ -257,11 +257,9 @@
     .btn-sky { background: #0369a1; border-color: #7dd3fc; color: #f0f9ff; }
     .btn-dark { background: #1e293b; border-color: #475569; color: #e2e8f0; font-weight: 700; min-height: 42px; font-size: 13.5px; }
 
-    /* 특수 선택지 텍스트 색상 구분 */
-    .btn-special-item { background: #082721; border-color: #10b981; color: #6ee7b7; font-weight: 800; }
-    .btn-special-skill { background: #22103a; border-color: #a855f7; color: #e9d5ff; font-weight: 800; }
-    .btn-special-origin { background: #2b1a07; border-color: #f59e0b; color: #fde68a; font-weight: 800; }
-    .btn-special-ally { background: #0c233a; border-color: #38bdf8; color: #7dd3fc; font-weight: 800; }
+    /* 선택지 색상 규칙: 특수 선택지 = 녹색, 최고 능력치 판정 = 금색 박스 */
+    .btn-special-green { background: #062c22; border-color: #10b981; color: #6ee7b7; font-weight: 800; }
+    .btn-best-stat { background: #332005; border: 2px solid #fbbf24; color: #fde68a; font-weight: 800; box-shadow: 0 0 10px rgba(251, 191, 36, 0.24); }
     .btn-check { background: #172438; border-color: #38bdf8; color: #bae6fd; font-weight: 800; }
 
     .btn-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
@@ -419,57 +417,54 @@
   };
 
   const CLASSES = {
-    NONE: { id: 'NONE', name: '귀환자', spriteKey: 'hero_freelancer', bonusSlots: 0, passive: null },
+    NONE: { id: 'NONE', name: '귀환자', spriteKey: 'hero_freelancer', bonusSlots: 0, bonusSp: 0, passive: null },
     WARRIOR: {
-      id: 'WARRIOR', name: '전사', spriteKey: 'hero_warrior', bonusSlots: 0, recStat: 'STR',
+      id: 'WARRIOR', name: '전사', spriteKey: 'hero_warrior', bonusSlots: 0, bonusSp: 0, recStat: 'STR',
       passive: { name: '연격의 기세', desc: '크리티컬 또는 다이스 합이 짝수일 때 보조 연격(1d4+힘 절반) 추가타' },
-      grantSkills: ['WARRIOR_BATTLE_CRY', 'WARRIOR_SHATTER_BLOW'],
-      campSkill: 'WARRIOR_IRON_WILL'
+      grantSkills: ['WARRIOR_BATTLE_CRY', 'WARRIOR_SHATTER_BLOW', 'WARRIOR_IRON_WILL']
     },
     ROGUE: {
-      id: 'ROGUE', name: '도적', spriteKey: 'hero_rogue', bonusSlots: 0, recStat: 'AGI',
+      id: 'ROGUE', name: '도적', spriteKey: 'hero_rogue', bonusSlots: 0, bonusSp: 0, recStat: 'AGI',
       passive: { name: '암습 & 그림자 망토', desc: '홀수 눈금당 방어무시 +3 피해 · 첫 피격 100% 회피 & 다음 공격 크리티컬' },
-      grantSkills: ['ROGUE_SHADOW_STEP', 'ROGUE_VENOM_BLADE'],
-      campSkill: 'ROGUE_EXPOSE'
+      grantSkills: ['ROGUE_SHADOW_STEP', 'ROGUE_VENOM_BLADE', 'ROGUE_EXPOSE']
     },
     BARD: {
-      id: 'BARD', name: '바드', spriteKey: 'hero_bard', bonusSlots: 0, recStat: 'CHA',
-      passive: { name: '전장의 서사시', desc: '대화 판정 +2 · 영감 상한 4개 · 더블/트리플 시 회복 & 동료 지원 강화' },
-      grantSkills: ['BARD_SIREN_CHORD', 'BARD_HEROIC_ANTHEM'],
-      campSkill: 'BARD_DISCORD_NOTE'
+      id: 'BARD', name: '바드', spriteKey: 'hero_bard', bonusSlots: 0, bonusSp: 0, recStat: 'CHA',
+      passive: { name: '전장의 서사시', desc: '대화 판정 +1 · 영감 상한 4개 · 더블/트리플 시 기력 +1 & 동료 지원 강화' },
+      grantSkills: ['BARD_SIREN_CHORD', 'BARD_HEROIC_ANTHEM', 'BARD_DISCORD_NOTE']
     },
     SORCERER: {
-      id: 'SORCERER', name: '소서러', spriteKey: 'hero_sorcerer', bonusSlots: 2, recStat: 'INT',
-      passive: { name: '더블 캐스팅 & 확장 기억', desc: '스킬 슬롯 +2칸 · 공격/제어 스킬 2회 연속 발동(2타 60%)' },
-      grantSkills: ['SORCERER_ARCANE_BARRAGE', 'SORCERER_FATE_WARP'],
-      campSkill: 'SORCERER_MIRROR_IMAGE'
+      id: 'SORCERER', name: '소서러', spriteKey: 'hero_sorcerer', bonusSlots: 2, bonusSp: 2, recStat: 'INT',
+      passive: { name: '더블 캐스팅 & 확장 기억', desc: '스킬 슬롯 +2칸 · 최대 기력 +2 · 공격/제어 스킬 2회 연속 발동(2타 50%)' },
+      grantSkills: ['SORCERER_ARCANE_BARRAGE', 'SORCERER_SILENCE_SEAL', 'SORCERER_MIND_CONFUSE']
     }
   };
 
-  // 모든 스킬에 고유 다이스 + 데미지/회복 + 추가기능 부여 (전투 시 1턴 행동 소비)
+  // 리밸런싱된 전체 스킬 풀 (회복기 전면 삭제, 1턴 행동 + 고유 다이스 + 전술 효과)
   const SKILLS = {
     COMMON_HEAVY_STRIKE: { id: 'COMMON_HEAVY_STRIKE', name: '강타 돌파', dice: '1d6', tag: 'FORCE', tagName: '파괴', kind: '공용', desc: '[1d6+공격력] 타격 · 적 방어 2턴 반감' },
-    COMMON_FIRST_AID: { id: 'COMMON_FIRST_AID', name: '응급 지혈', dice: '1d6', tag: 'WARD', tagName: '수호', kind: '공용', desc: '[1d6+22% HP] 회복 · 침식 정화 & 제압 방어' },
-    COMMON_SAND_TOSS: { id: 'COMMON_SAND_TOSS', name: '모래 뿌리기', dice: '1d6', tag: 'TRICK', tagName: '기교', kind: '공용', desc: '[1d6+민첩] 견제 타격 · 이번 턴 회피 +45%' },
-    COMMON_WAR_SHOUT: { id: 'COMMON_WAR_SHOUT', name: '전장의 기합', dice: '1d6', tag: 'ROAR', tagName: '위압', kind: '공용', desc: '[1d6+힘] 충격파 · 공격 가중치 +6 부여' },
-    COMMON_WEAK_SIGHT: { id: 'COMMON_WEAK_SIGHT', name: '약점 통찰', dice: '1d6', tag: 'MIND', tagName: '정신', kind: '공용', desc: '[1d6+지능] 관통 타격 · 다음 공격 방어 50% 무시' },
-    COMMON_FIRE_TOSS: { id: 'COMMON_FIRE_TOSS', name: '화염 투척술', dice: '2d4', tag: 'FORCE', tagName: '파괴', kind: '공용', desc: '[2d4+공격력] 화염 타격 · 3턴 화상(6)' },
-    WARRIOR_BATTLE_CRY: { id: 'WARRIOR_BATTLE_CRY', name: '전투의 함성', dice: '1d6', tag: 'ROAR', tagName: '위압', kind: '전사', desc: '[1d6+힘] 포효 충격 · 다음 공격 피해 2배' },
-    WARRIOR_SHATTER_BLOW: { id: 'WARRIOR_SHATTER_BLOW', name: '분쇄 일격', dice: '2d4', tag: 'FORCE', tagName: '파괴', kind: '전사', desc: '[2d4+힘+공격력] 강타 · 적 방어 3턴 반감' },
-    WARRIOR_IRON_WILL: { id: 'WARRIOR_IRON_WILL', name: '강철의 의지', dice: '1d6', tag: 'WARD', tagName: '수호', kind: '전사', desc: '[1d6+방어] 방패 타격 · 2턴 피해 -50% & 제압 무효' },
-    ROGUE_SHADOW_STEP: { id: 'ROGUE_SHADOW_STEP', name: '그림자 밟기', dice: '1d6', tag: 'TRICK', tagName: '기교', kind: '도적', desc: '[1d6+민첩] 기습 · 확정 회피 & 다음 크리티컬' },
-    ROGUE_VENOM_BLADE: { id: 'ROGUE_VENOM_BLADE', name: '맹독 칼날', dice: '2d4', tag: 'TRICK', tagName: '기교', kind: '도적', desc: '[2d4+민첩] 독 타격 · 3턴 맹독(매 턴 6)' },
-    ROGUE_EXPOSE: { id: 'ROGUE_EXPOSE', name: '급소 해부', dice: '2d4', tag: 'MIND', tagName: '정신', kind: '도적', desc: '[2d4+민첩] 방어 40% 무시 · 적 회피 0% 봉쇄' },
+    COMMON_GUARD_SEAL: { id: 'COMMON_GUARD_SEAL', name: '수호 결계', dice: '1d6', tag: 'WARD', tagName: '수호', kind: '공용', desc: '[1d6] 결계 전개 · 1턴 피해 -35%(크리 -50%) · 침식 정화 & 제압 방어' },
+    COMMON_SAND_TOSS: { id: 'COMMON_SAND_TOSS', name: '모래 뿌리기', dice: '1d6', tag: 'TRICK', tagName: '기교', kind: '공용', desc: '[1d6+민첩 절반] 견제 타격 · 이번 턴 회피 +40%' },
+    COMMON_WAR_SHOUT: { id: 'COMMON_WAR_SHOUT', name: '전장의 기합', dice: '1d6', tag: 'ROAR', tagName: '위압', kind: '공용', desc: '[1d6+힘 절반] 충격파 · 공격 가중치 +4 부여' },
+    COMMON_WEAK_SIGHT: { id: 'COMMON_WEAK_SIGHT', name: '약점 통찰', dice: '1d6', tag: 'MIND', tagName: '정신', kind: '공용', desc: '[1d6+지능 절반] 관통 타격 · 다음 공격 방어 45% 무시' },
+    COMMON_FIRE_TOSS: { id: 'COMMON_FIRE_TOSS', name: '화염 투척술', dice: '2d4', tag: 'FORCE', tagName: '파괴', kind: '공용', desc: '[2d4+공격력 절반] 화염 타격 · 2턴 화상(5)' },
+    WARRIOR_BATTLE_CRY: { id: 'WARRIOR_BATTLE_CRY', name: '전투의 함성', dice: '1d6', tag: 'ROAR', tagName: '위압', kind: '전사', desc: '[1d6+힘] 포효 충격 · 다음 공격 피해 1.75배' },
+    WARRIOR_SHATTER_BLOW: { id: 'WARRIOR_SHATTER_BLOW', name: '분쇄 일격', dice: '2d4', tag: 'FORCE', tagName: '파괴', kind: '전사', desc: '[2d4+힘] 강타 · 적 방어 2턴 반감' },
+    WARRIOR_IRON_WILL: { id: 'WARRIOR_IRON_WILL', name: '강철의 의지', dice: '1d6', tag: 'WARD', tagName: '수호', kind: '전사', desc: '[1d6+방어] 방패 타격 · 2턴 피해 -40% & 제압 무효' },
+    ROGUE_SHADOW_STEP: { id: 'ROGUE_SHADOW_STEP', name: '그림자 밟기', dice: '1d6', tag: 'TRICK', tagName: '기교', kind: '도적', desc: '[1d6+민첩 절반] 기습 · 확정 회피 & 다음 크리티컬' },
+    ROGUE_VENOM_BLADE: { id: 'ROGUE_VENOM_BLADE', name: '맹독 칼날', dice: '2d4', tag: 'TRICK', tagName: '기교', kind: '도적', desc: '[2d4+민첩 절반] 독 타격 · 3턴 맹독(매 턴 5)' },
+    ROGUE_EXPOSE: { id: 'ROGUE_EXPOSE', name: '급소 해부', dice: '2d4', tag: 'MIND', tagName: '정신', kind: '도적', desc: '[2d4+민첩] 방어 35% 무시 · 적 회피 0% 봉쇄' },
     BARD_SIREN_CHORD: { id: 'BARD_SIREN_CHORD', name: '매혹의 선율', dice: '1d6', tag: 'MIND', tagName: '정신', kind: '바드', desc: '[1d6+매력] 정신 타격 · 일반 적 1턴 기절 / 강적 약화' },
-    BARD_HEROIC_ANTHEM: { id: 'BARD_HEROIC_ANTHEM', name: '영웅의 찬가', dice: '1d6', tag: 'WARD', tagName: '수호', kind: '바드', desc: '[1d6+12% HP] 회복 · 3턴 공·방+3 & 제압 방어' },
-    BARD_DISCORD_NOTE: { id: 'BARD_DISCORD_NOTE', name: '불협화음 파열', dice: '2d4', tag: 'ROAR', tagName: '위압', kind: '바드', desc: '[2d4+매력] 고정 타격 · 적 다음 다이스 최소 눈 강제' },
-    SORCERER_ARCANE_BARRAGE: { id: 'SORCERER_ARCANE_BARRAGE', name: '비전 연사', dice: '2d4', tag: 'FORCE', tagName: '파괴', kind: '소서러', desc: '[2d4+지능] 방어 50% 무시 (더블 캐스팅!)' },
-    SORCERER_FATE_WARP: { id: 'SORCERER_FATE_WARP', name: '운명 왜곡', dice: '1d6', tag: 'MIND', tagName: '정신', kind: '소서러', desc: '[1d6+지능] 비전 타격 · 다음 공격 확정 크리티컬' },
-    SORCERER_MIRROR_IMAGE: { id: 'SORCERER_MIRROR_IMAGE', name: '일렁이는 환영', dice: '2d4', tag: 'TRICK', tagName: '기교', kind: '소서러', desc: '[2d4+지능] 환영 폭발 · 이번 턴 확정 회피' }
+    BARD_HEROIC_ANTHEM: { id: 'BARD_HEROIC_ANTHEM', name: '영웅의 찬가', dice: '1d6', tag: 'WARD', tagName: '수호', kind: '바드', desc: '[1d6+매력 절반] 공명 타격 · 3턴 공·방+2, 큰눈+3% & 제압 방어' },
+    BARD_DISCORD_NOTE: { id: 'BARD_DISCORD_NOTE', name: '불협화음 파열', dice: '2d4', tag: 'ROAR', tagName: '위압', kind: '바드', desc: '[2d4+매력 절반] 타격 · 적 다음 다이스 최소 눈 강제' },
+    SORCERER_ARCANE_BARRAGE: { id: 'SORCERER_ARCANE_BARRAGE', name: '비전 연사', dice: '2d4', tag: 'FORCE', tagName: '파괴', kind: '소서러', desc: '[2d4+지능] 방어 40% 무시 비전 타격 (더블 캐스팅!)' },
+    SORCERER_SILENCE_SEAL: { id: 'SORCERER_SILENCE_SEAL', name: '침묵의 낙인', dice: '1d6', tag: 'MIND', tagName: '정신', kind: '소서러', desc: '[1d6+지능 절반] 비전 타격 · 적 1턴 침묵(행동 불가·턴 넘김)' },
+    SORCERER_MIND_CONFUSE: { id: 'SORCERER_MIND_CONFUSE', name: '혼돈의 안개', dice: '1d6', tag: 'TRICK', tagName: '기교', kind: '소서러', desc: '[1d6+지능 절반] 정신 타격 · 2턴 혼란(적 턴 d20 < 10 시 자해!)' }
   };
 
   const CONSUMABLES = {
     ITEM_RED_HERB: { id: 'ITEM_RED_HERB', name: '붉은 약초 탕약', desc: '상처를 달래 체력을 30% 회복한다.', combatUsable: true },
+    ITEM_SPIRIT_ELIXIR: { id: 'ITEM_SPIRIT_ELIXIR', name: '비전 기력수', desc: '지친 정신을 맑게 해 기력을 2 회복한다.', combatUsable: true },
     ITEM_HOLY_WATER: { id: 'ITEM_HOLY_WATER', name: '정화의 성수', desc: '부정한 존재와 붉은 기운을 정화하는 맑은 성수.', combatUsable: true },
     ITEM_CRUSHER_WEDGE: { id: 'ITEM_CRUSHER_WEDGE', name: '파쇄 쐐기', desc: '단단한 갑옷이나 쇠사슬 틈새를 비틀어 부수는 강철 쐐기.', combatUsable: true },
     ITEM_SMOKE_POWDER: { id: 'ITEM_SMOKE_POWDER', name: '연막 분말', desc: '짙은 연기를 퍼뜨려 공격과 제압을 피한다.', combatUsable: true },
@@ -499,14 +494,11 @@
     },
     NPC_CLERIC: {
       id: 'NPC_CLERIC', name: '순례 사제 세라', short: '세라', spriteKey: 'npc_cleric', color: '#fde68a',
-      desc: '기도로 상처를 치유하고 어둠의 제압을 막아내는 사제',
-      healLines: [
-        '"빛이여, 쓰러지지 않게 이분을 지켜주소서!"',
-        '"무리하지 마세요! 지금 상처를 아물게 해드릴게요!"'
-      ],
+      desc: '성광으로 적을 견제하고 일시적인 보호의 기도를 올리는 순례 사제',
       blessLines: [
-        '"성스러운 빛이 우리 앞길을 비출 거예요!"',
-        '"어둠에 흔들리지 마세요! 제가 곁에서 기도할게요!"'
+        '"성스러운 빛이 어둠을 몰아낼 거예요!"',
+        '"흔들리지 마세요! 잠시나마 빛의 장막을 두를게요!"',
+        '"부정한 기운은 빛 앞에 설 수 없습니다!"'
       ]
     },
     NPC_ALCHEMIST: {
@@ -538,14 +530,14 @@
     ENEMY_NPC_LOREN: { id: 'ENEMY_NPC_LOREN', name: '방랑 기사 로렌', spriteKey: 'npc_knight', npcId: 'NPC_KNIGHT', dice: '2d4', w: 5, hp: 44, def: 4, eva: 5, kind: 'ELITE', pauseHpPct: 32 },
     ENEMY_NPC_LIA: { id: 'ENEMY_NPC_LIA', name: '숲의 사수 리아', spriteKey: 'npc_archer', npcId: 'NPC_ARCHER', dice: '2d4', w: 5, hp: 40, def: 2, eva: 18, kind: 'ELITE', pauseTurn: 2, pauseHpPct: 45 },
     ENEMY_NPC_VEX: { id: 'ENEMY_NPC_VEX', name: '연금술사 벡스', spriteKey: 'npc_alchemist', npcId: 'NPC_ALCHEMIST', dice: '2d4', w: 6, hp: 42, def: 3, eva: 10, kind: 'ELITE', pauseHpPct: 38 },
-    BOSS_VARGAS_CLASH: { id: 'BOSS_VARGAS_CLASH', name: '철완의 바르가스 (외벽 난입)', spriteKey: 'boss_warlord', dice: '3d4', w: 11, hp: 180, def: 8, minDef: 3, eva: 6, kind: 'BOSS', hpFloorPct: 65, bossPierce: 0.2, isClash: true },
+    BOSS_VARGAS_CLASH: { id: 'BOSS_VARGAS_CLASH', name: '철완의 바르가스', spriteKey: 'boss_warlord', dice: '3d4', w: 11, hp: 180, def: 8, minDef: 3, eva: 6, kind: 'BOSS', hpFloorPct: 65, bossPierce: 0.2, isClash: true },
     BOSS_VARGAS: { id: 'BOSS_VARGAS', name: '철완의 바르가스', spriteKey: 'boss_warlord', dice: '2d4', w: 13, hp: 220, def: 9, minDef: 3, eva: 6, kind: 'BOSS', bossPierce: 0.25, isFinalBoss: true }
   };
 
   const SETS = {
     VANGUARD_PACT: { id: 'VANGUARD_PACT', name: '선봉대의 맹세', reqMax: 2, desc: '(2/2) 공격력 +3, 방어력 +3', atk: 3, def: 3 },
     WIND_CHASER: { id: 'WIND_CHASER', name: '바람추적자', reqMax: 2, desc: '(2/2) 민첩 +3, 회피율 +6%', AGI: 3, eva: 6 },
-    ARCANE_WEAVE: { id: 'ARCANE_WEAVE', name: '비전 직조', reqMax: 2, desc: '(2/2) 지능 +3, 스킬 위력 +20%', INT: 3, skillAmp20: true },
+    ARCANE_WEAVE: { id: 'ARCANE_WEAVE', name: '비전 직조', reqMax: 2, desc: '(2/2) 지능 +3, 최대 기력 +1, 스킬 위력 +20%', INT: 3, maxSp: 1, skillAmp20: true },
     IRON_FORTRESS: { id: 'IRON_FORTRESS', name: '강철 성채', reqMax: 3, desc: '(2/3) 방어+4, HP+15 / (3/3) 크리·수호 시 고정피해 +8', def: 4, maxHp: 15, bonus3: 'counter8' },
     SHADOW_FANG: { id: 'SHADOW_FANG', name: '그림자 송곳니', reqMax: 3, desc: '(2/3) 공격+3, 회피+4% / (3/3) 회피 시 다음 확정 크리!', atk: 3, eva: 4, bonus3: 'critEvade' },
     FATE_SOVEREIGN: { id: 'FATE_SOVEREIGN', name: '운명의 지배자', reqMax: 4, desc: '(2/4) 매력+3, 지혜+2 / (4/4) 펌블 1회 무효화 & 첫공격 확정크리!', CHA: 3, WIS: 2, bonus4: 'sovereign' }
@@ -707,7 +699,7 @@
         '2-A': {
           speaker: '도적 두목', portrait: 'enemy_goblin',
           text: '"성채 놈들이 남긴 찌꺼기라도 알뜰히 털어야지! 목숨 아까우면 마차에서 손 떼라!"',
-          passive: { stat: 'WIS', target: 12, text: '수풀 그림자 속에 단검술사가 숨어 있다. 먼저 견제할 수 있을 것 같다.', flag: 'SPOTTED_ROGUE' },
+          passive: { stat: 'WIS', target: 15, text: '수풀 그림자 속에 단검술사가 숨어 있다. 먼저 견제할 수 있을 것 같다.', flag: 'SPOTTED_ROGUE' },
           choices: [
             { label: '"수풀 뒤 복병까지 합쳐 고작 둘이냐?"', reqOrigin: 'ORIGIN_MERCENARY_TACTICIAN', grantAdv: true, next: '2-B' },
             { label: '비탈길 위 짐수레 바퀴의 고임목을 슬쩍 확인한다.', next: '2-B' }
@@ -727,13 +719,13 @@
           choices: [
             {
               label: '짐수레를 밀어 복병의 퇴로를 차단한다 [힘]',
-              check: { stat: 'STR', target: 12, advFlag: 'SPOTTED_ROGUE' },
+              check: { stat: 'STR', target: 15, advFlag: 'SPOTTED_ROGUE' },
               onOk: { reply: '단검술사가 수레에 치여 나동그라졌다! 약탈자 하나만 상대하면 된다.', learnSkill: 'COMMON_SAND_TOSS', gold: 25, combatQueue: ['ENEMY_VALLEY_RAIDER'], firstStrikeCrit: true, afterCombatBeat: '2-C' },
               onFail: { reply: '수레가 바위에 걸렸다! 도적 둘이 연달아 덤벼든다!', gold: 15, combatQueue: ['ENEMY_VALLEY_RAIDER', 'ENEMY_BANDIT_ROGUE'], afterCombatBeat: '2-C' }
             },
             {
               label: '살기 어린 눈빛으로 두목의 기선을 찍어누른다 [매력]',
-              check: { stat: 'CHA', target: 12 },
+              check: { stat: 'CHA', target: 15 },
               onOk: { reply: '"저 눈빛은 진짜다!" 겁먹은 단검술사가 달아나고 두목만 남았다.', learnSkill: 'COMMON_SAND_TOSS', gold: 30, combatQueue: ['ENEMY_VALLEY_RAIDER'], afterCombatBeat: '2-C' },
               onFail: { reply: '"입만 살았군!" 도적 둘이 좌우에서 포위해 들어온다!', combatQueue: ['ENEMY_VALLEY_RAIDER', 'ENEMY_BANDIT_ROGUE'], afterCombatBeat: '2-C' }
             }
@@ -741,9 +733,9 @@
         },
         '2-C': {
           speaker: '피난민 약초사', portrait: 'npc_cleric',
-          text: '"은인이십니다! 앞쪽 숲엔 낯선 이들을 경계하는 자경단이 있으니 이 나무 신표를 꼭 챙기십시오. 급할 때 쓸 지혈법도 알려드리겠습니다."',
+          text: '"은인이십니다! 앞쪽 숲엔 낯선 이들을 경계하는 자경단이 있으니 이 나무 신표를 꼭 챙기십시오. 위험할 때 몸을 지키는 수호 결계법도 알려드리겠습니다."',
           choices: [
-            { label: '감사의 인사를 받고 연기가 피어오르는 골짜기 안쪽으로 향한다.', grantItem: 'ITEM_VILLAGE_TOKEN', learnSkill: 'COMMON_FIRST_AID', toastMsg: '🎒 [마을의 증표] · ⚡ [응급 지혈] 획득!', endNode: true }
+            { label: '감사의 인사를 받고 연기가 피어오르는 골짜기 안쪽으로 향한다.', grantItem: 'ITEM_VILLAGE_TOKEN', learnSkill: 'COMMON_GUARD_SEAL', toastMsg: '🎒 [마을의 증표] · ⚡ [수호 결계] 획득!', endNode: true }
           ]
         }
       }
@@ -755,11 +747,11 @@
         '3-A': {
           speaker: '잿빛 징발병', portrait: 'enemy_orc',
           text: '마을 곡창이 화염에 휩싸여 있다! 잿빛 갑옷의 징발병 둘이 갇힌 주민들을 뒤로한 채 식량 마차에 불을 붙이고 있다.',
-          passive: { stat: 'AGI', target: 12, text: '처마 위 들보가 흔들리고 있다. 뛰어내려 기습하면 선수를 잡을 수 있을 것 같다.', flag: 'GRANARY_AMBUSH' },
+          passive: { stat: 'AGI', target: 15, text: '처마 위 들보가 흔들리고 있다. 뛰어내려 기습하면 선수를 잡을 수 있을 것 같다.', flag: 'GRANARY_AMBUSH' },
           choices: [
             {
               label: '연기 속으로 스며들어 징발병 하나를 먼저 기습한다 [민첩]',
-              check: { stat: 'AGI', target: 12, advFlag: 'GRANARY_AMBUSH' },
+              check: { stat: 'AGI', target: 15, advFlag: 'GRANARY_AMBUSH' },
               onOk: { reply: '연기 속에서 날린 선제 일격이 징발병을 쓰러뜨렸다! 남은 징발병 둘이 황급히 창을 세운다.', combatQueue: ['ENEMY_ASHEN_LEVY', 'ENEMY_ASHEN_SCOUT'], firstStrikeCrit: true, afterCombatBeat: '3-B' },
               onFail: { reply: '기침 소리에 위치가 들켰다! 징발병 둘이 정면에서 달려든다!', combatQueue: ['ENEMY_ASHEN_LEVY', 'ENEMY_ASHEN_LEVY'], afterCombatBeat: '3-B' }
             },
@@ -801,7 +793,7 @@
         '4-A': {
           speaker: '방랑 기사 로렌', portrait: 'npc_knight',
           text: '"거기 서라! 그 낯익은 얼굴… 네가 왜 다시 이 저주받은 골짜기로 돌아온 거냐?"',
-          passive: { stat: 'WIS', target: 12, text: '로렌의 방패 이음새에 깊은 금이 가 있다. 널 해치려는 게 아니라 끝까지 버틸 각오를 떠보는 눈빛이다.', flag: 'LOREN_CRACK' },
+          passive: { stat: 'WIS', target: 15, text: '로렌의 방패 이음새에 깊은 금이 가 있다. 널 해치려는 게 아니라 끝까지 버틸 각오를 떠보는 눈빛이다.', flag: 'LOREN_CRACK' },
           choices: [
             { label: '"바르가스 단장님을 우리 손으로 멈추러 왔다, 로렌."', reqOrigin: 'ORIGIN_EXILED_OATHBEARER', next: '4-B_TALK' },
             { label: '"금이 간 방패로 혼자 버티려 했군. 이제 같이 가자."', reqFlag: 'LOREN_CRACK', next: '4-B_TALK' },
@@ -814,13 +806,13 @@
           choices: [
             {
               label: '"옛 맹세를 기억한다면 내 등을 맡겨다오." [매력]',
-              check: { stat: 'CHA', target: 14, advOrigin: 'ORIGIN_EXILED_OATHBEARER', advFlag: 'LOREN_CRACK' },
+              check: { stat: 'CHA', target: 17, advOrigin: 'ORIGIN_EXILED_OATHBEARER', advFlag: 'LOREN_CRACK' },
               onOk: { reply: '로렌이 잠시 침묵하더니 검을 거두며 고개를 끄덕였다. "좋다. 네 뒤에 서지."', recruit: 'NPC_KNIGHT', bond: 1, learnSkill: 'COMMON_WAR_SHOUT', bossWeak: 'BOSS_DEF_DOWN', next: '4-C_AMBUSH' },
               onFail: { reply: '"말만으론 부족하다. 네 솜씨가 녹슬지 않았는지 직접 확인하겠다!"', combatQueue: ['ENEMY_NPC_LOREN'], firstStrikeCrit: true, midPopupKey: 'LOREN_POP', nonLethalDefeat: true }
             },
             {
               label: '굳건한 태도로 검을 내밀어 의지를 보인다 [힘]',
-              check: { stat: 'STR', target: 14, advOrigin: 'ORIGIN_EXILED_OATHBEARER', advFlag: 'LOREN_CRACK' },
+              check: { stat: 'STR', target: 17, advOrigin: 'ORIGIN_EXILED_OATHBEARER', advFlag: 'LOREN_CRACK' },
               onOk: { reply: '로렌이 네 손목의 힘을 느끼고 옅게 웃었다. "단단하군. 함께 가지."', recruit: 'NPC_KNIGHT', bond: 1, learnSkill: 'COMMON_WAR_SHOUT', bossWeak: 'BOSS_DEF_DOWN', next: '4-C_AMBUSH' },
               onFail: { reply: '"그 힘으로 성채의 철문을 뚫을 수 있겠나? 먼저 나를 넘어봐라!"', combatQueue: ['ENEMY_NPC_LOREN'], firstStrikeCrit: true, midPopupKey: 'LOREN_POP', nonLethalDefeat: true }
             },
@@ -833,7 +825,7 @@
           choices: [
             {
               label: '"혼자 짊어질 짐이 아니다. 함께 단장님을 멈추자." [매력]',
-              check: { stat: 'CHA', target: 14, advFlag: 'LOREN_CRACK' },
+              check: { stat: 'CHA', target: 17, advFlag: 'LOREN_CRACK' },
               onOk: { reply: '로렌이 길게 숨을 내쉬며 방패를 고쳐 맸다. "…알겠다. 네 각오를 믿어보지."', recruit: 'NPC_KNIGHT', bond: 1, learnSkill: 'COMMON_WAR_SHOUT', bossWeak: 'BOSS_DEF_DOWN', next: '4-C_AMBUSH' },
               onFail: { reply: '"각오는 말로 증명하는 게 아니다! 내 방패부터 뚫어봐라!"', combatQueue: ['ENEMY_NPC_LOREN'], midPopupKey: 'LOREN_POP', nonLethalDefeat: true }
             },
@@ -846,13 +838,13 @@
           choices: [
             {
               label: '손을 내밀어 함께하자고 설득한다 [매력]',
-              check: { stat: 'CHA', target: 10, adv: true },
+              check: { stat: 'CHA', target: 13, adv: true },
               onOk: { reply: '로렌이 네 손을 힘껏 맞잡고 일어섰다. "내 방패를 네 등에 맡기마."', recruit: 'NPC_KNIGHT', bond: 1, learnSkill: 'COMMON_WAR_SHOUT', bossWeak: 'BOSS_DEF_DOWN', next: '4-C_AMBUSH' },
               onFail: { reply: '로렌이 고개를 저으며 금화 주머니만 던져두고 다리 아래로 물러났다.', gold: 25, next: '4-C_SOLO' }
             },
             {
               label: '무기를 거두고 기사로서의 예를 갖춰 동행을 청한다 [힘]',
-              check: { stat: 'STR', target: 10, adv: true },
+              check: { stat: 'STR', target: 13, adv: true },
               onOk: { reply: '로렌이 방패를 가슴에 두드리며 서약했다. "좋다, 함께 성채로 간다."', recruit: 'NPC_KNIGHT', bond: 1, learnSkill: 'COMMON_WAR_SHOUT', bossWeak: 'BOSS_DEF_DOWN', next: '4-C_AMBUSH' },
               onFail: { reply: '"아직은 혼자 정리할 일이 남았다." 로렌이 길만 비켜주고 물러났다.', gold: 25, next: '4-C_SOLO' }
             },
@@ -921,19 +913,19 @@
             {
               label: '품속에서 골짜기 피난민들이 맡긴 나무 신표를 꺼내 들어 보인다 [매력]',
               reqItem: 'ITEM_VILLAGE_TOKEN', consumeItem: 'ITEM_VILLAGE_TOKEN', specialStyle: 'ITEM',
-              check: { stat: 'CHA', target: 10, adv: true },
+              check: { stat: 'CHA', target: 13, adv: true },
               onOk: { reply: '리아가 신표를 확인하더니 활시위를 내렸다. "…마을 사람들을 구해준 은인이었어? 미안해, 나도 같이 갈게!"', recruit: 'NPC_ARCHER', bond: 2, grantItem: 'ITEM_SMOKE_POWDER', next: '6-B_AMBUSH' },
               onFail: { reply: '"훔친 신표일 수도 있잖아!" 경계를 풀지 못한 리아가 연막 속으로 사라졌다.', bossBuff: 'BOSS_ATK_UP', next: '6-B_SOLO' }
             },
             {
               label: '두 손을 들어 보이며 성채 병사가 아님을 차분히 설명한다 [매력]',
-              check: { stat: 'CHA', target: 16, advCompanion: 'NPC_KNIGHT' },
+              check: { stat: 'CHA', target: 19, advCompanion: 'NPC_KNIGHT' },
               onOk: { reply: '"…진짜 성채 놈들이 아니었네." 리아가 천천히 활시위를 내리며 동행을 약속했다.', recruit: 'NPC_ARCHER', bond: 1, next: '6-B_AMBUSH' },
               onFail: { reply: '"입 발린 소리는 징발대 놈들도 잘 하지!" 리아가 화살을 당겼다!', combatQueue: ['ENEMY_NPC_LIA'], midPopupKey: 'LIA_POP' }
             },
             {
               label: '지형과 흔적을 짚어 성채의 적이 아님을 논리적으로 증명한다 [지혜]',
-              check: { stat: 'WIS', target: 16, advCompanion: 'NPC_KNIGHT' },
+              check: { stat: 'WIS', target: 19, advCompanion: 'NPC_KNIGHT' },
               onOk: { reply: '리아가 잠시 살피더니 혀를 찼다. "관찰력이 꽤 좋네. 좋아, 내 활을 빌려줄게."', recruit: 'NPC_ARCHER', bond: 1, next: '6-B_AMBUSH' },
               onFail: { reply: '"시간 끌려는 수작이지!" 화살이 날아든다!', combatQueue: ['ENEMY_NPC_LIA'], midPopupKey: 'LIA_POP' }
             },
@@ -947,19 +939,19 @@
             {
               label: '품속에서 골짜기 피난민들이 맡긴 나무 신표를 꺼내 들어 보인다 [매력]',
               reqItem: 'ITEM_VILLAGE_TOKEN', consumeItem: 'ITEM_VILLAGE_TOKEN', specialStyle: 'ITEM',
-              check: { stat: 'CHA', target: 10, adv: true },
+              check: { stat: 'CHA', target: 13, adv: true },
               onOk: { reply: '리아가 신표를 알아보고 활을 거두었다. "진짜 은인이었잖아… 미안! 성채까지 같이 갈게."', recruit: 'NPC_ARCHER', bond: 2, grantItem: 'ITEM_SMOKE_POWDER', next: '6-B_AMBUSH' },
               onFail: { reply: '"…미안하지만 아직은 못 믿겠어." 리아가 연막을 터뜨리고 숲으로 사라졌다.', bossBuff: 'BOSS_ATK_UP', next: '6-B_SOLO' }
             },
             {
               label: '무기를 내리고 오해를 푼다 [매력]',
-              check: { stat: 'CHA', target: 12, adv: true },
+              check: { stat: 'CHA', target: 15, adv: true },
               onOk: { reply: '"좋아, 내 눈을 믿어보지. 바르가스 놈을 막을 거라면 나도 껴줘."', recruit: 'NPC_ARCHER', bond: 1, next: '6-B_AMBUSH' },
               onFail: { reply: '리아는 끝내 경계를 풀지 않고 안개 너머로 철수했다.', bossBuff: 'BOSS_ATK_UP', next: '6-B_SOLO' }
             },
             {
               label: '성채의 침공 경로를 짚어 협력을 제안한다 [지혜]',
-              check: { stat: 'WIS', target: 12, adv: true },
+              check: { stat: 'WIS', target: 15, adv: true },
               onOk: { reply: '"정확히 알고 있네. 혼자 싸우는 것보단 낫겠지. 같이 가자."', recruit: 'NPC_ARCHER', bond: 1, next: '6-B_AMBUSH' },
               onFail: { reply: '"남의 계획에 끼어들긴 싫어." 리아가 연막 뒤로 물러났다.', bossBuff: 'BOSS_ATK_UP', next: '6-B_SOLO' }
             }
@@ -1022,13 +1014,13 @@
           choices: [
             {
               label: '"냉혹해 보이지만 더 큰 희생을 막기 위해서였다. 내 곁에 남아달라." [매력]',
-              check: { stat: 'CHA', target: 16, bondNpc: 'NPC_KNIGHT', advBondMin: { npc: 'NPC_KNIGHT', min: 2 } },
+              check: { stat: 'CHA', target: 19, bondNpc: 'NPC_KNIGHT', advBondMin: { npc: 'NPC_KNIGHT', min: 2 } },
               onOk: { reply: '로렌이 이를 악물며 한 발 물러섰다. "…이번 한 번뿐이다. 다시는 이런 짓을 용납 못 한다."', endNode: true },
               onFail: { reply: '"내 맹세는 네 길과 다르다." 로렌이 등을 돌리고 안개 속으로 영영 떠났다.', desert: 'NPC_KNIGHT', endNode: true }
             },
             {
               label: '"지금 여기서 흩어지면 아무도 성채를 막지 못한다. 현실을 봐라." [지혜]',
-              check: { stat: 'WIS', target: 16, bondNpc: 'NPC_KNIGHT', advBondMin: { npc: 'NPC_KNIGHT', min: 2 } },
+              check: { stat: 'WIS', target: 19, bondNpc: 'NPC_KNIGHT', advBondMin: { npc: 'NPC_KNIGHT', min: 2 } },
               onOk: { reply: '로렌이 무겁게 한숨을 내쉬고 방패를 들었다. "…젠장, 네 말이 틀리진 않군."', endNode: true },
               onFail: { reply: '"그런 현실이라면 내 검을 보탤 수 없다." 로렌이 파티에서 이탈했다.', desert: 'NPC_KNIGHT', endNode: true }
             }
@@ -1041,13 +1033,13 @@
           choices: [
             {
               label: '"복수보다 성채를 무너뜨리는 게 먼저다. 리아, 네 활이 꼭 필요해." [매력]',
-              check: { stat: 'CHA', target: 16, bondNpc: 'NPC_ARCHER', advBondMin: { npc: 'NPC_ARCHER', min: 2 } },
+              check: { stat: 'CHA', target: 19, bondNpc: 'NPC_ARCHER', advBondMin: { npc: 'NPC_ARCHER', min: 2 } },
               onOk: { reply: '리아가 입술을 깨물더니 활을 다시 어깨에 걸었다. "…흥, 바르가스 놈 목을 따기 전까지만 참아줄게."', endNode: true },
               onFail: { reply: '"난 내 방식대로 싸울게. 잘 가." 리아가 숲 위로 뛰어올라 자취를 감췄다.', desert: 'NPC_ARCHER', endNode: true }
             },
             {
               label: '달아나는 포로의 발자국을 가리키며 오히려 성채 정찰로 역이용하자고 제안한다 [민첩]',
-              check: { stat: 'AGI', target: 16, bondNpc: 'NPC_ARCHER', advBondMin: { npc: 'NPC_ARCHER', min: 2 } },
+              check: { stat: 'AGI', target: 19, bondNpc: 'NPC_ARCHER', advBondMin: { npc: 'NPC_ARCHER', min: 2 } },
               onOk: { reply: '"…미끼로 쓴다는 뜻이었어? 치, 먼저 말하지 그랬어." 리아가 마음을 돌렸다.', endNode: true },
               onFail: { reply: '"변명 따윈 됐어!" 리아가 일행을 떠나버렸다.', desert: 'NPC_ARCHER', endNode: true }
             }
@@ -1108,7 +1100,7 @@
             },
             {
               label: '쇠창살을 힘으로 비틀어 연다 [힘]',
-              check: { stat: 'STR', target: 14 },
+              check: { stat: 'STR', target: 17 },
               onOk: { reply: '사슬을 끊어내고 입구 성수대의 정화의 성수를 챙겼다.', grantItem: 'ITEM_HOLY_WATER', next: '9-2' },
               onFail: { reply: '손목이 긁히며 금화 주머니 일부를 흘렸지만 문은 열렸다.', goldLossPct: true, next: '9-2' }
             }
@@ -1123,13 +1115,13 @@
           choices: [
             {
               label: '좌측 옛 무기고를 탐색한다 [민첩]',
-              check: { stat: 'AGI', target: 14 },
+              check: { stat: 'AGI', target: 17 },
               onOk: { reply: '함정을 가볍게 넘고 잘 벼려진 무기를 손에 넣었다!', grantRareWeapon: true, next: '9-2B' },
               onFail: { reply: '석궁 화살에 살짝 스쳤지만 무기는 무사히 회수했다!', hpPct: -10, grantRareWeapon: true, next: '9-2B' }
             },
             {
               label: '우측 붉은 비문을 해독한다 [지능]',
-              check: { stat: 'INT', target: 14 },
+              check: { stat: 'INT', target: 17 },
               onOk: { reply: '바르가스가 홀로 지하 균열을 막다 잠식당했다는 진실을 읽어내고 새로운 통찰을 얻었다.', flag: 'VARGAS_TRUTH', learnSkill: 'COMMON_WEAK_SIGHT', bossWeak: 'BOSS_ATK_DOWN', next: '9-3' },
               onFail: { reply: '비문에서 흐른 불길한 기운에 망령이 깨어났다!', combatQueue: ['ENEMY_RISEN_OATHSWORN'], afterCombatBeat: '9-3' }
             }
@@ -1141,7 +1133,7 @@
           choices: [
             {
               label: '위험을 감수하고 붉은 비문까지 읽어본다 [지혜]',
-              check: { stat: 'WIS', target: 14 },
+              check: { stat: 'WIS', target: 17 },
               onOk: { reply: '바르가스의 고해가 담긴 진실을 알아내고 새로운 통찰을 얻었다.', flag: 'VARGAS_TRUTH', learnSkill: 'COMMON_WEAK_SIGHT', bossWeak: 'BOSS_ATK_DOWN', next: '9-3' },
               onFail: { reply: '되살아난 서약병이 관을 박차고 일어났다!', combatQueue: ['ENEMY_RISEN_OATHSWORN'], afterCombatBeat: '9-3' }
             },
@@ -1171,13 +1163,13 @@
           choices: [
             {
               label: '동료의 어깨를 붙잡고 현재의 목소리로 정신을 일깨운다 [매력]',
-              check: { stat: 'CHA', target: 14 },
+              check: { stat: 'CHA', target: 17 },
               onOk: { reply: '너의 단호한 목소리에 동료가 눈을 떴다. "고마워… 덕분에 흔들리지 않았어."', bondDeltaAll: 2, next: '9-4' },
               onFail: { reply: '안개가 응집하며 되살아난 서약병이 앞을 막아섰다!', combatQueue: ['ENEMY_RISEN_OATHSWORN'], afterCombatBeat: '9-4' }
             },
             {
               label: '안개의 근원인 제단 향로를 찾아 발로 걷어찬다 [지혜]',
-              check: { stat: 'WIS', target: 14 },
+              check: { stat: 'WIS', target: 17 },
               onOk: { reply: '향로가 깨지자 환각이 순식간에 걷혔다! 동료가 안도의 숨을 내쉬며 고마워한다.', bondDeltaAll: 2, next: '9-4' },
               onFail: { reply: '향로가 깨지기 전에 망령이 먼저 뛰쳐나왔다!', combatQueue: ['ENEMY_RISEN_OATHSWORN'], afterCombatBeat: '9-4' }
             }
@@ -1204,33 +1196,33 @@
             {
               label: '제단의 가시 결계 핵에 정화의 기운을 쏟아붓는다 [지혜]',
               reqItem: 'ITEM_HOLY_WATER', consumeItem: 'ITEM_HOLY_WATER', specialStyle: 'ITEM',
-              check: { stat: 'WIS', target: 10, adv: true },
-              onOk: { reply: '맑은 정화의 빛이 가시를 녹여냈다! 풀려난 세라가 감사를 표하며 동행하기로 했다.', recruit: 'NPC_CLERIC', bond: 2, hpPct: 25, endNode: true },
+              check: { stat: 'WIS', target: 13, adv: true },
+              onOk: { reply: '맑은 정화의 빛이 가시를 녹여냈다! 풀려난 세라가 성광의 장막을 두르며 동행하기로 했다.', recruit: 'NPC_CLERIC', bond: 2, endNode: true },
               onFail: { reply: '폭주한 결계가 끝내 터지며 세라가 지하 수로로 휩쓸렸다! 반동으로 몸이 뻣뻣해졌다.', hpPct: -10, flag: 'FLAG_SERA_CURSE_DEBUFF', endNode: true }
             },
             {
               label: '마력 매듭의 흐름을 읽어 단번에 끊어낸다 [지능]',
               reqSkillTag: 'MIND', consumeSp: 1, specialStyle: 'SKILL',
-              check: { stat: 'INT', target: 10, adv: true },
-              onOk: { reply: '마력 고리가 정확히 끊어지며 세라가 무사히 풀려났다! "은혜는 꼭 갚겠습니다."', recruit: 'NPC_CLERIC', bond: 2, hpPct: 20, endNode: true },
+              check: { stat: 'INT', target: 13, adv: true },
+              onOk: { reply: '마력 고리가 정확히 끊어지며 세라가 무사히 풀려났다! "은혜는 꼭 갚겠습니다."', recruit: 'NPC_CLERIC', bond: 2, endNode: true },
               onFail: { reply: '고리가 역류하며 세라가 수로 아래로 튕겨 나갔다.', hpPct: -10, flag: 'FLAG_SERA_CURSE_DEBUFF', endNode: true }
             },
             {
               label: '상처를 감수하고 맨손으로 가시를 붙잡아 결계를 찢는다 [힘]',
               hpCostPct: 15,
-              check: { stat: 'STR', target: 10, adv: true },
-              onOk: { reply: '피 흘리는 손으로 결계를 열어젖히자 세라가 달려와 즉시 상처를 치유하며 합류했다!', recruit: 'NPC_CLERIC', bond: 2, hpPct: 20, endNode: true },
+              check: { stat: 'STR', target: 13, adv: true },
+              onOk: { reply: '피 흘리는 손으로 결계를 열어젖히자 세라가 빛의 장막으로 잔여 가시를 걷어내며 합류했다!', recruit: 'NPC_CLERIC', bond: 2, endNode: true },
               onFail: { reply: '가시가 깊게 파고들며 결계가 무너졌다. 세라는 수로 너머로 휩쓸려 사라졌다.', flag: 'FLAG_SERA_CURSE_DEBUFF', endNode: true }
             },
             {
               label: '마력 고리를 역순으로 풀어낸다 [지능]',
-              check: { stat: 'INT', target: 16 },
-              onOk: { reply: '결계가 서서히 풀리며 세라가 동료로 합류했다!', recruit: 'NPC_CLERIC', bond: 1, hpPct: 20, endNode: true },
+              check: { stat: 'INT', target: 19 },
+              onOk: { reply: '결계가 서서히 풀리며 세라가 동료로 합류했다!', recruit: 'NPC_CLERIC', bond: 1, endNode: true },
               onFail: { reply: '결계 반동에 튕겨 나가며 세라를 놓치고 말았다.', hpPct: -10, flag: 'FLAG_SERA_CURSE_DEBUFF', endNode: true }
             },
             {
               label: '기도의 박자에 맞춰 결계의 숨구멍을 찾아낸다 [지혜]',
-              check: { stat: 'WIS', target: 16 },
+              check: { stat: 'WIS', target: 19 },
               onOk: { reply: '기도가 공명하며 가시가 사그라들었다! 세라가 미소 지으며 일행에 합류했다.', recruit: 'NPC_CLERIC', bond: 1, hpPct: 20, endNode: true },
               onFail: { reply: '폭주한 결계가 수로를 무너뜨리며 세라를 삼켜버렸다.', hpPct: -10, flag: 'FLAG_SERA_CURSE_DEBUFF', endNode: true }
             }
@@ -1244,25 +1236,76 @@
       beats: {
         '10-A': {
           speaker: '모닥불 야영지', portrait: 'tile_rest',
-          text: '타닥거리는 모닥불 앞에서 숨을 돌린다. 새로 깨어난 힘이 몸 안에 자리 잡으며 체력과 기력이 되살아난다.',
+          text: '타닥거리는 모닥불 앞에서 숨을 돌린다. 밤바람 사이로 동료들의 낮은 숨소리가 들려온다. 지친 몸과 기력이 서서히 되살아난다.',
           choices: [
-            { label: '동료들과 대화를 나눈다.', reqHasCompanions: true, action: 'CAMP1_TALK', next: '10-B' },
-            { label: '모닥불 앞에서 홀로 새 힘을 가다듬는다.', reqNoCompanions: true, action: 'CAMP1_SOLO', next: '10-B_SOLO' },
+            { label: '동료들과 모닥불 주위에 둘러앉아 대화를 나눈다.', reqHasCompanions: true, next: '10-HUB' },
+            { label: '모닥불 불꽃을 바라보며 지난 기억을 되새긴다.', reqNoCompanions: true, next: '10-SOLO' },
             { label: '스킬을 정비한다.', openModal: 'SKILLS' },
             { label: '모닥불을 정리하고 다시 길을 나선다.', endNode: true }
           ]
         },
-        '10-B': {
-          speaker: '모닥불 너머의 대화', portrait: 'tile_special',
-          text: '동료들이 각성한 너의 새로운 전투 방식을 두고 감탄하며 각자의 전술을 나누었다. 새로운 비기의 감각이 또렷하게 잡혔다.',
+        '10-HUB': {
+          speaker: '모닥불 너머의 대화', portrait: 'tile_rest',
+          text: '주황빛 불꽃이 일행의 얼굴을 비춘다. 성채로 향하기 전, 누구의 이야기에 귀를 기울여 볼까?',
           choices: [
+            { label: '방패를 닦고 있는 로렌에게 말을 건넨다.', reqCompanion: 'NPC_KNIGHT', reqNotFlag: 'CAMP1_TALKED_LOREN', specialStyle: 'ALLY', next: '10-LOREN_1' },
+            { label: '화살촉을 다듬는 리아 옆에 앉는다.', reqCompanion: 'NPC_ARCHER', reqNotFlag: 'CAMP1_TALKED_LIA', specialStyle: 'ALLY', next: '10-LIA_1' },
+            { label: '조용히 묵주에 기도하는 세라에게 다가간다.', reqCompanion: 'NPC_CLERIC', reqNotFlag: 'CAMP1_TALKED_SERA', specialStyle: 'ALLY', next: '10-SERA_1' },
             { label: '스킬을 정비한다.', openModal: 'SKILLS' },
-            { label: '야영지를 떠나 폐허 너머로 나아간다.', endNode: true }
+            { label: '모닥불을 끄고 폐허 너머로 길을 나선다.', endNode: true }
           ]
         },
-        '10-B_SOLO': {
+        '10-LOREN_1': {
+          speaker: '방랑 기사 로렌', portrait: 'npc_knight',
+          text: '로렌이 금 간 방패를 내려다보며 낮게 입을 열었다. "…3년 전 겨울, 북부 초소에 첫 균열이 열렸을 때를 기억하나? 단장님은 우리 서른 명을 성문 밖으로 밀어내고 홀로 지하에 남으셨지."',
+          choices: [
+            { label: '"그때 단장님이 균열석을 직접 가슴에 품으신 거군."', next: '10-LOREN_2' },
+            { label: '"살아남은 자들의 죄책감이 네 방패에 남아 있군."', next: '10-LOREN_2' }
+          ]
+        },
+        '10-LOREN_2': {
+          speaker: '방랑 기사 로렌', portrait: 'npc_knight',
+          text: '"그래. 내가 도망치지 않고 그 곁에 남았더라면… 단장님이 저렇게까지 무너지진 않았을 거다. 그래서 이번엔 절대 등을 돌리지 않는다."',
+          choices: [
+            { label: '"그 짐은 혼자 질 수 없는 것이었다. 이번엔 우리가 함께 끝내자."', flag: 'CAMP1_TALKED_LOREN', bondDelta: { NPC_KNIGHT: 1 }, toastMsg: '🤝 로렌의 서사를 들었다. (유대 +1)', next: '10-HUB' },
+            { label: '"그 각오를 잊지 마라. 내일부턴 진짜 싸움이 시작된다."', flag: 'CAMP1_TALKED_LOREN', bondDelta: { NPC_KNIGHT: 1 }, toastMsg: '🤝 로렌과 결의를 다졌다. (유대 +1)', next: '10-HUB' }
+          ]
+        },
+        '10-LIA_1': {
+          speaker: '숲의 사수 리아', portrait: 'npc_archer',
+          text: '리아가 화살깃의 그을음을 손끝으로 훑었다. "우리 숲은 원래 사냥꾼 몇 가족만 살던 조용한 곳이었어. 징발대가 약탈을 시작한 날, 동생은 내 활을 챙겨주려다 불길 속에 남았지."',
+          choices: [
+            { label: '"…그래서 성채 병사들만 보면 누구보다 먼저 활을 당겼던 거구나."', next: '10-LIA_2' },
+            { label: '"동생의 활을 아직도 들고 다니는 건가?"', next: '10-LIA_2' }
+          ]
+        },
+        '10-LIA_2': {
+          speaker: '숲의 사수 리아', portrait: 'npc_archer',
+          text: '리아가 잠시 불꽃을 바라보다 옅게 웃었다. "응. 혼자선 복수밖에 안 보였는데… 이상하네. 너희랑 걸으니까 처음으로 숲을 다시 살릴 수 있을 것 같은 기분이 들어."',
+          choices: [
+            { label: '"끝나고 나면 불탄 숲에 다시 나무를 심을 수 있게 만들자."', flag: 'CAMP1_TALKED_LIA', bondDelta: { NPC_ARCHER: 1 }, toastMsg: '🤝 리아의 서사를 들었다. (유대 +1)', next: '10-HUB' },
+            { label: '"네 화살이 등 뒤에 있어서 든든하다, 리아."', flag: 'CAMP1_TALKED_LIA', bondDelta: { NPC_ARCHER: 1 }, toastMsg: '🤝 리아와의 신뢰가 깊어졌다. (유대 +1)', next: '10-HUB' }
+          ]
+        },
+        '10-SERA_1': {
+          speaker: '순례 사제 세라', portrait: 'npc_cleric',
+          text: '세라가 빛바랜 성물 목걸이를 쥐고 속삭였다. "교단은 붉은 오염이 퍼지자마자 성당 문을 걸어 잠갔어요. 문밖에서 쓰러지는 순례자들을 보고도 아무도 나오지 않았죠."',
+          choices: [
+            { label: '"그래서 교단을 나와 홀로 골짜기까지 내려온 거군요."', next: '10-SERA_2' },
+            { label: '"기도만으로 막을 수 없는 어둠이라는 걸 알면서도요?"', next: '10-SERA_2' }
+          ]
+        },
+        '10-SERA_2': {
+          speaker: '순례 사제 세라', portrait: 'npc_cleric',
+          text: '"기적은 하늘이 아니라 버티는 사람들의 손끝에서 시작된다고 믿어요. 납골당에서 당신이 손을 내밀어 준 그 순간처럼요. 저도 끝까지 빛을 놓지 않겠습니다."',
+          choices: [
+            { label: '"당신의 빛이 어두운 성채 안에서 길잡이가 되어줄 겁니다."', flag: 'CAMP1_TALKED_SERA', bondDelta: { NPC_CLERIC: 1 }, toastMsg: '🤝 세라의 서사를 들었다. (유대 +1)', next: '10-HUB' },
+            { label: '"무리하지 마세요. 우리가 서로를 지켜내면 됩니다."', flag: 'CAMP1_TALKED_SERA', bondDelta: { NPC_CLERIC: 1 }, toastMsg: '🤝 세라와의 신뢰가 깊어졌다. (유대 +1)', next: '10-HUB' }
+          ]
+        },
+        '10-SOLO': {
           speaker: '고요한 밤', portrait: 'tile_rest',
-          text: '홀로 검을 닦고 호흡을 다스리며 새로운 기술의 이치를 깨우쳤다.',
+          text: '불꽃이 사그라드는 소리를 들으며 홀로 지난 여정을 곱씹는다. 부러진 맹세의 끝에서 무엇을 마주하게 될지 알 수 없지만, 지금 멈출 수는 없다.',
           choices: [
             { label: '스킬을 정비한다.', openModal: 'SKILLS' },
             { label: '야영지를 떠나 폐허 너머로 나아간다.', endNode: true }
@@ -1291,7 +1334,7 @@
             {
               label: '세라에게 오염을 정화하는 성광을 펼쳐달라고 요청한다.',
               reqCompanion: 'NPC_CLERIC', specialStyle: 'ALLY',
-              bondDelta: { NPC_CLERIC: 1 }, hpPct: 15, toastMsg: '✨ 세라의 정화 빛이 일행을 치유하고 적을 약화시켰다!',
+              bondDelta: { NPC_CLERIC: 1 }, toastMsg: '✨ 세라의 성광이 변이 무리의 기세를 꺾었다!',
               combatQueue: ['ENEMY_MUTATED_OATHSWORN', 'ENEMY_ASHEN_HOUND'], firstStrikeCrit: true, afterCombatEndNode: true
             },
             {
@@ -1354,26 +1397,26 @@
             {
               label: '우렁찬 기합과 결의로 무너진 전열을 다잡는다 [힘]',
               reqSkillTag: 'ROAR', consumeSp: 1, specialStyle: 'SKILL',
-              check: { stat: 'STR', target: 10, adv: true, bondNpc: 'LOWEST_BOND' },
+              check: { stat: 'STR', target: 13, adv: true, bondNpc: 'LOWEST_BOND' },
               onOk: { reply: '단단한 기세에 동료가 거친 숨을 가라앉혔다. "…미안, 잠시 겁을 먹었어. 끝까지 갈게."', endNode: true },
               onFail: { reply: '공포에 질린 동료가 배낭에서 물품 하나를 챙겨 어둠 속으로 달아났다.', desert: 'LOWEST_BOND', loseRandomConsumable: true, endNode: true }
             },
             {
               label: '수호의 태세로 동료를 감싸며 반드시 지켜내겠다고 다짐한다 [매력]',
               reqSkillTag: 'WARD', consumeSp: 1, specialStyle: 'SKILL',
-              check: { stat: 'CHA', target: 10, adv: true, bondNpc: 'LOWEST_BOND' },
+              check: { stat: 'CHA', target: 13, adv: true, bondNpc: 'LOWEST_BOND' },
               onOk: { reply: '흔들리던 동료의 눈빛에 다시 불이 켜졌다. "그래… 혼자 도망쳐도 달라질 건 없지."', endNode: true },
               onFail: { reply: '"미안해… 정말 못 하겠어." 동료가 소모품 하나를 들고 이탈했다.', desert: 'LOWEST_BOND', loseRandomConsumable: true, endNode: true }
             },
             {
               label: '"지금 물러서면 골짜기 전체가 삼켜진다. 함께 버텨내자!" [매력]',
-              check: { stat: 'CHA', target: 14, bondNpc: 'LOWEST_BOND' },
+              check: { stat: 'CHA', target: 17, bondNpc: 'LOWEST_BOND' },
               onOk: { reply: '동료가 떨리는 손을 꽉 쥐며 고개를 끄덕였다. "…알았어. 한 번 더 믿어볼게."', endNode: true },
               onFail: { reply: '사기가 꺾인 동료가 끝내 등을 돌리고 떠났다. 혼란 속에 소모품도 하나 잃어버렸다.', desert: 'LOWEST_BOND', loseRandomConsumable: true, endNode: true }
             },
             {
               label: '흔들리는 동료의 팔을 단단히 붙잡아 일으켜 세운다 [힘]',
-              check: { stat: 'STR', target: 14, bondNpc: 'LOWEST_BOND' },
+              check: { stat: 'STR', target: 17, bondNpc: 'LOWEST_BOND' },
               onOk: { reply: '단단한 악력에 동료가 정신을 차렸다. "…고마워. 다시 싸울 수 있어."', endNode: true },
               onFail: { reply: '동료가 손을 뿌리치고 어둠 속으로 도망쳤다.', desert: 'LOWEST_BOND', loseRandomConsumable: true, endNode: true }
             }
@@ -1388,30 +1431,30 @@
         '13-A': {
           speaker: '연금술사 벡스', portrait: 'npc_alchemist',
           text: '"오지 마! 성채 창고에서 슬쩍한 특제 산성 수레 압력이 지금 터지기 직전이라고!"',
-          passive: { stat: 'INT', target: 12, text: '좌측 냉각 밸브를 먼저 잠그면 폭발을 막을 수 있을 것 같다.', flag: 'VEX_VALVE' },
+          passive: { stat: 'INT', target: 15, text: '좌측 냉각 밸브를 먼저 잠그면 폭발을 막을 수 있을 것 같다.', flag: 'VEX_VALVE' },
           choices: [
             {
               label: '강한 섬광 충격으로 수레 압력핀을 단번에 고정시킨다 [지능]',
               reqItem: 'ITEM_STUN_VIAL', consumeItem: 'ITEM_STUN_VIAL', specialStyle: 'ITEM',
-              check: { stat: 'INT', target: 10, adv: true },
+              check: { stat: 'INT', target: 13, adv: true },
               onOk: { reply: '"오오! 충격으로 밸브를 잡다니 천재잖아?!" 벡스가 신나서 합류했다!', recruit: 'NPC_ALCHEMIST', bond: 2, learnSkill: 'COMMON_FIRE_TOSS', grantItem: 'ITEM_FIRE_OIL', next: '13-B_RAID' },
               onFail: { reply: '수레가 굉음과 함께 터지며 벡스가 연기 속으로 도주했다!', bossBuff: 'BOSS_ARMOR_UP', next: '13-B_SOLO' }
             },
             {
               label: '도화선을 뽑고 냉각 밸브를 잠근다 [민첩]',
-              check: { stat: 'AGI', target: 16, dcIfFlag: { flag: 'VEX_VALVE', dc: 12 }, advFlag: 'VEX_VALVE' },
+              check: { stat: 'AGI', target: 19, dcIfFlag: { flag: 'VEX_VALVE', dc: 15 }, advFlag: 'VEX_VALVE' },
               onOk: { reply: '수레의 굉음이 멎었다! 감탄한 벡스가 합류하며 화염 투척 요령을 알려주었다.', recruit: 'NPC_ALCHEMIST', bond: 2, learnSkill: 'COMMON_FIRE_TOSS', grantItem: 'ITEM_FIRE_OIL', gold: 25, next: '13-B_RAID' },
               onFail: { reply: '작은 폭발에 놀란 벡스가 추격대로 오인하고 플라스크를 던진다!', hpPct: -10, combatQueue: ['ENEMY_NPC_VEX'], midPopupKey: 'VEX_POP' }
             },
             {
               label: '수레의 압력 배관을 역계산해 안정화한다 [지능]',
-              check: { stat: 'INT', target: 16, dcIfFlag: { flag: 'VEX_VALVE', dc: 12 }, advFlag: 'VEX_VALVE' },
+              check: { stat: 'INT', target: 19, dcIfFlag: { flag: 'VEX_VALVE', dc: 15 }, advFlag: 'VEX_VALVE' },
               onOk: { reply: '"연금술 좀 아는 놈이네! 좋아, 내 동업자가 되어주지!" 벡스 합류!', recruit: 'NPC_ALCHEMIST', bond: 2, learnSkill: 'COMMON_FIRE_TOSS', grantItem: 'ITEM_FIRE_OIL', next: '13-B_RAID' },
               onFail: { reply: '"함부로 만지지 말랬잖아!!" 벡스가 약병을 던져온다!', combatQueue: ['ENEMY_NPC_VEX'], midPopupKey: 'VEX_POP' }
             },
             {
               label: '성채 연금 창고의 전리품을 나누자며 동업을 제안한다 [매력]',
-              check: { stat: 'CHA', target: 16 },
+              check: { stat: 'CHA', target: 19 },
               onOk: { reply: '"연금 창고를 통째로?! 크하하, 당장 계약 성사다!" 벡스가 합류했다.', recruit: 'NPC_ALCHEMIST', bond: 1, learnSkill: 'COMMON_FIRE_TOSS', grantItem: 'ITEM_STUN_VIAL', next: '13-B_RAID' },
               onFail: { reply: '"입만 산 사기꾼 아냐?!" 벡스가 약병을 뽑아 든다!', combatQueue: ['ENEMY_NPC_VEX'], midPopupKey: 'VEX_POP' }
             }
@@ -1423,13 +1466,13 @@
           choices: [
             {
               label: '성채 공략의 거래 조건을 제시하며 손을 내민다 [매력]',
-              check: { stat: 'CHA', target: 12, adv: true },
+              check: { stat: 'CHA', target: 15, adv: true },
               onOk: { reply: '"거래 성립! 바르가스 갑옷을 녹여버릴 특제 산성탄을 보여주지!"', recruit: 'NPC_ALCHEMIST', bond: 1, learnSkill: 'COMMON_FIRE_TOSS', grantItem: 'ITEM_FIRE_OIL', next: '13-B_RAID' },
               onFail: { reply: '벡스가 연막탄을 터뜨리고 수레와 함께 도주했다!', bossBuff: 'BOSS_ARMOR_UP', next: '13-B_SOLO' }
             },
             {
               label: '연금 배합의 약점을 짚어 확실히 협력하게 만든다 [지능]',
-              check: { stat: 'INT', target: 12, adv: true },
+              check: { stat: 'INT', target: 15, adv: true },
               onOk: { reply: '"어라, 제법인데? 알았어, 따라갈게!" 벡스가 합류했다.', recruit: 'NPC_ALCHEMIST', bond: 1, learnSkill: 'COMMON_FIRE_TOSS', grantItem: 'ITEM_FIRE_OIL', next: '13-B_RAID' },
               onFail: { reply: '벡스가 틈을 노려 지붕 너머로 달아나버렸다!', bossBuff: 'BOSS_ARMOR_UP', next: '13-B_SOLO' }
             }
@@ -1492,13 +1535,13 @@
           choices: [
             {
               label: '"이 희생으로 성채 안의 수많은 이들을 살릴 수 있다. 끝까지 지켜봐 달라." [지혜]',
-              check: { stat: 'WIS', target: 16, bondNpc: 'NPC_CLERIC', advBondMin: { npc: 'NPC_CLERIC', min: 2 } },
+              check: { stat: 'WIS', target: 19, bondNpc: 'NPC_CLERIC', advBondMin: { npc: 'NPC_CLERIC', min: 2 } },
               onOk: { reply: '세라가 눈물을 훔치며 고개를 숙였다. "…그렇다면 이 죄도 함께 짊어지겠습니다."', endNode: true },
               onFail: { reply: '"더는 빛을 저버릴 수 없습니다…" 세라가 조용히 파티를 떠났다.', desert: 'NPC_CLERIC', endNode: true }
             },
             {
-              label: '"네 치유 없이는 아무도 살아남지 못한다. 제발 떠나지 마라, 세라." [매력]',
-              check: { stat: 'CHA', target: 16, bondNpc: 'NPC_CLERIC', advBondMin: { npc: 'NPC_CLERIC', min: 2 } },
+              label: '"네 성광 없이는 어둠을 뚫지 못한다. 제발 떠나지 마라, 세라." [매력]',
+              check: { stat: 'CHA', target: 19, bondNpc: 'NPC_CLERIC', advBondMin: { npc: 'NPC_CLERIC', min: 2 } },
               onOk: { reply: '세라가 길게 기도하더니 다시 지팡이를 잡았다. "…생명을 지키기 위해서만 남겠습니다."', endNode: true },
               onFail: { reply: '세라가 끝내 등을 돌리고 안개 속으로 사라졌다.', desert: 'NPC_CLERIC', endNode: true }
             }
@@ -1512,19 +1555,19 @@
             {
               label: '25G의 연구 보상금을 건네며 성채 창고에서 더 좋은 재료를 구해주겠다고 달랜다 [매력]',
               reqGold: 25, goldCost: 25, specialStyle: 'ORIGIN',
-              check: { stat: 'CHA', target: 12, bondNpc: 'NPC_ALCHEMIST', advBondMin: { npc: 'NPC_ALCHEMIST', min: 2 } },
+              check: { stat: 'CHA', target: 15, bondNpc: 'NPC_ALCHEMIST', advBondMin: { npc: 'NPC_ALCHEMIST', min: 2 } },
               onOk: { reply: '벡스가 금화를 깨물어 보더니 씩 웃었다. "흥, 선금 줬으니 봐준다!"', endNode: true },
               onFail: { reply: '"겨우 이걸론 어림없어!" 벡스가 틈을 타 네 금화 주머니까지 털어 도망쳤다!', desert: 'NPC_ALCHEMIST', loseGoldPct: 15, endNode: true }
             },
             {
               label: '성채 안쪽 공명석의 순도가 훨씬 높다는 연금 이론으로 설득한다 [지능]',
-              check: { stat: 'INT', target: 16, bondNpc: 'NPC_ALCHEMIST', advBondMin: { npc: 'NPC_ALCHEMIST', min: 2 } },
+              check: { stat: 'INT', target: 19, bondNpc: 'NPC_ALCHEMIST', advBondMin: { npc: 'NPC_ALCHEMIST', min: 2 } },
               onOk: { reply: '"…잠깐, 옥좌의 공명석이라면 순도가 10배잖아?! 좋아, 거기까진 따라간다!"', endNode: true },
               onFail: { reply: '"허풍 떨지 마!" 벡스가 보유 골드의 일부를 슬쩍 챙겨 달아났다!', desert: 'NPC_ALCHEMIST', loseGoldPct: 15, endNode: true }
             },
             {
               label: '"지금 떠나면 성채 추격대에게 혼자 잡힐 뿐이다. 함께 끝을 보자." [매력]',
-              check: { stat: 'CHA', target: 16, bondNpc: 'NPC_ALCHEMIST', advBondMin: { npc: 'NPC_ALCHEMIST', min: 2 } },
+              check: { stat: 'CHA', target: 19, bondNpc: 'NPC_ALCHEMIST', advBondMin: { npc: 'NPC_ALCHEMIST', min: 2 } },
               onOk: { reply: '벡스가 투덜거리며 수레 손잡이를 다시 잡았다. "치, 이번만 넘어가 주지."', endNode: true },
               onFail: { reply: '"혼자서도 잘 도망쳐!" 벡스가 금화 일부를 훔쳐 달아났다!', desert: 'NPC_ALCHEMIST', loseGoldPct: 15, endNode: true }
             }
@@ -1671,7 +1714,7 @@
           choices: [
             {
               label: '제안을 거절하고 멱살을 잡아 배후를 캐묻는다 [매력]',
-              check: { stat: 'CHA', target: 16 },
+              check: { stat: 'CHA', target: 19 },
               onOk: { reply: '"가슴 갑주의 공명핵을 깨라… 의회는 이미 바르가스를 버렸다!" 밀사가 도주했다.', flag: 'KNOWS_COUNCIL', bossWeak: 'BOSS_HP_DOWN', endNode: true },
               onFail: { reply: '밀사가 호위 암살자를 남겨두고 어둠 속으로 사라졌다!', bossBuff: 'BOSS_ATK_UP', combatQueue: ['ENEMY_COUNCIL_AGENT'], afterCombatEndNode: true }
             },
@@ -1690,7 +1733,7 @@
           choices: [
             {
               label: '"이 자금으로 더 강한 무기를 사서 바르가스를 꺾기 위해서다. 날 믿어다오." [매력]',
-              check: { stat: 'CHA', target: 18, bondNpc: 'RIGHTEOUS', advClass: 'BARD', advOrigin: 'ORIGIN_MERCENARY_TACTICIAN' },
+              check: { stat: 'CHA', target: 21, bondNpc: 'RIGHTEOUS', advClass: 'BARD', advOrigin: 'ORIGIN_MERCENARY_TACTICIAN' },
               onOk: { reply: '격렬한 논쟁 끝에 동료가 무겁게 고개를 끄덕였다. "…그 돈으로 반드시 옥좌를 끝내라."', endNode: true },
               onFail: { reply: '"더는 당신을 믿을 수 없어." 정의를 지키던 동료가 파티에서 영구 이탈했다.', desert: 'RIGHTEOUS', bossBuff: 'BOSS_ARMOR_UP', endNode: true }
             }
@@ -1708,6 +1751,7 @@
           choices: [
             { label: '암시장 상점을 열어 최종 장비와 물품을 정비한다.', openShop: true, shopStayInNode: true },
             { label: '동료들과 출정 전 마지막 인사를 나눈다.', reqHasCompanions: true, reqNotFlag: 'N17_RALLY', flag: 'N17_RALLY', gainToken: 1, next: '17-B' },
+            { label: '플라스크를 매만지는 벡스에게 말을 건넨다.', reqCompanion: 'NPC_ALCHEMIST', reqNotFlag: 'CAMP2_TALKED_VEX', specialStyle: 'ALLY', next: '17-VEX_1' },
             { label: '스킬을 정비한다.', openModal: 'SKILLS' },
             { label: '모든 준비를 마치고 성채 내성으로 진격한다.', endNode: true }
           ]
@@ -1718,12 +1762,27 @@
           interjections: [
             { npc: 'NPC_KNIGHT', text: '"단장님의 마지막은 내 방패로 지켜보겠다."' },
             { npc: 'NPC_ARCHER', text: '"화살은 넉넉해. 저 붉은 돌부터 부숴버리자고."' },
-            { npc: 'NPC_CLERIC', text: '"제 기도가 끝까지 여러분을 지켜드릴게요."' },
+            { npc: 'NPC_CLERIC', text: '"제 빛이 끝까지 여러분의 방패가 되어드릴게요."' },
             { npc: 'NPC_ALCHEMIST', text: '"특제 폭탄 준비 완료! 성채 천장까지 날려주지!"' }
           ],
           choices: [
             { label: '장비와 스킬을 최종 점검한다.', next: '17-A' },
             { label: '곧바로 성채 내성으로 진격한다.', endNode: true }
+          ]
+        },
+        '17-VEX_1': {
+          speaker: '연금술사 벡스', portrait: 'npc_alchemist',
+          text: '늘 농담만 던지던 벡스가 불빛 아래선 유난히 조용했다. "내가 성채 연금 창고에서 산성 수레를 훔친 진짜 이유, 궁금하지 않아? 사실 거기 갇혀 있던 스승님을 꺼내려 했거든."',
+          choices: [
+            { label: '"…스승님은 어떻게 된 건가?"', next: '17-VEX_2' },
+            { label: '"그래서 붉은 결정에 그렇게 집착했던 거군."', next: '17-VEX_2' }
+          ]
+        },
+        '17-VEX_2': {
+          speaker: '연금술사 벡스', portrait: 'npc_alchemist',
+          text: '"의회 놈들이 균열석 실험에 스승님을 써먹었어. 내가 도착했을 땐 이미 붉은 돌덩이가 되어 계시더군… 크하, 내가 웃고 떠드는 건 울기 싫어서야. 옥좌의 저 돌, 반드시 부숴버리자."',
+          choices: [
+            { label: '"네 스승님의 몫까지 우리가 끝내주자, 벡스."', flag: 'CAMP2_TALKED_VEX', bondDelta: { NPC_ALCHEMIST: 1 }, toastMsg: '🤝 벡스의 서사를 들었다. (유대 +1)', next: '17-A' }
           ]
         }
       }
@@ -1751,13 +1810,13 @@
             },
             {
               label: '정문 공성추를 밀어 성문을 돌파한다 [힘]',
-              check: { stat: 'STR', target: 16 },
+              check: { stat: 'STR', target: 19 },
               onOk: { reply: '성문이 박살 나며 안쪽 무기고의 명품 무기까지 확보했다!', bossWeak: 'BOSS_DEF_DOWN', grantEpicWeapon: true, flag: 'N18_SABOTAGE_OK', next: '18-B' },
               onFail: { reply: '경보가 울리며 내성 수비대가 만반의 태세를 갖췄다!', bossBuff: 'BOSS_ATK_UP', next: '18-B' }
             },
             {
               label: '어두운 배수로로 숨어든다 [민첩]',
-              check: { stat: 'AGI', target: 16 },
+              check: { stat: 'AGI', target: 19 },
               onOk: { reply: '들키지 않고 잠입해 내성 보급고를 무력화했다!', bossWeak: 'BOSS_HP_DOWN', flag: 'N18_SABOTAGE_OK', next: '18-B' },
               onFail: { reply: '순찰대에 발각되며 내성 경보가 울려 퍼졌다!', bossBuff: 'BOSS_ARMOR_UP', next: '18-B' }
             }
@@ -1910,7 +1969,7 @@
       if (allSame) {
         res.isMultiMatch = face >= 2;
         if (face === 1 && !fumbleSavedBy) { res.tag = 'FUMBLE'; res.actionName = '펌블 다이스!'; res.rawDamage = 0; }
-        else if (face === 2) { res.tag = 'CRIT'; res.actionName = '트리플(2·2·2 흡혈)!'; res.rawDamage = Math.floor((6 + weight) * (1.5 + critBonus)); res.lifestealPct = 25; res.shieldPct = 30; res.trueStrike = true; }
+        else if (face === 2) { res.tag = 'CRIT'; res.actionName = '트리플(2·2·2 철벽)!'; res.rawDamage = Math.floor((6 + weight) * (1.5 + critBonus)); res.shieldPct = 40; res.trueStrike = true; }
         else if (face === 3) { res.tag = 'SUPER_CRIT'; res.actionName = '슈퍼 크리티컬!(3·3·3)'; res.rawDamage = Math.floor((9 + weight) * (2.0 + critBonus)); res.defPierceRatio = 0.5; res.trueStrike = true; }
         else if (face === 4) { res.tag = 'HYPER_CRIT'; res.actionName = '하이퍼 크리티컬!(4·4·4)'; res.rawDamage = Math.floor((12 + weight) * (2.6 + critBonus)); res.defPierceRatio = 1.0; res.trueStrike = true; }
       } else if (sum >= 11) {
@@ -1988,6 +2047,9 @@
       { stat: 'INT', min: 1, max: 2, label: v => `지능 +${v}` },
       { stat: 'CHA', min: 1, max: 2, label: v => `매력 +${v}` }
     ];
+    if ((slot === 'HELMET' || slot === 'ACCESSORY') && rarity !== 'COMMON') {
+      pool.push({ stat: 'maxSp', min: 1, max: 1, label: v => `최대 기력 +${v}` });
+    }
     const used = new Set(affixes.map(a => a.stat));
     while (affixes.length < affixCount) {
       const c = pickRandom(pool);
@@ -2015,6 +2077,7 @@
     const s = {
       STR: player.stats.STR, AGI: player.stats.AGI, WIS: player.stats.WIS, INT: player.stats.INT, CHA: player.stats.CHA,
       maxHp: 90 + (player.level - 1) * 12,
+      maxSp: BASE_MAX_SP + (CLASSES[player.classId]?.bonusSp || 0),
       atk: 3 + Math.floor(player.level * 0.9),
       def: 2 + Math.floor(player.level * 0.6),
       eva: 6,
@@ -2039,7 +2102,7 @@
       const sd = SETS[setId];
       if (!sd || cnt < 2) continue;
       s.activeSets.push({ name: sd.name, cnt, req: sd.reqMax });
-      for (const k of ['STR','AGI','WIS','INT','CHA','atk','def','eva','maxHp']) if (sd[k]) s[k] += sd[k];
+      for (const k of ['STR','AGI','WIS','INT','CHA','atk','def','eva','maxHp','maxSp']) if (sd[k]) s[k] += sd[k];
       if (sd.skillAmp20) s.setFlags.skillAmp20 = true;
       if (cnt >= 3 && sd.bonus3) s.setFlags[sd.bonus3] = true;
       if (cnt >= 4 && sd.bonus4) s.setFlags[sd.bonus4] = true;
@@ -2218,17 +2281,18 @@
       const d = computeDerived(state.player);
       const healPct = node.isEpicShop ? 0.50 : 0.35;
       state.player.hp = Math.min(d.maxHp, state.player.hp + Math.round(d.maxHp * healPct));
-      state.player.sp = state.player.maxSp;
+      state.player.sp = d.maxSp;
       enterBeat(node.startBeat);
-      showToast(`🔥 야영지 휴식 완료! 체력 +${Math.round(healPct*100)}% · 기력 전체 회복 (${state.player.sp}/${state.player.maxSp})`, 'gold');
+      showToast(`🔥 야영지 휴식 완료! 체력 +${Math.round(healPct*100)}% · 기력 전체 회복 (${state.player.sp}/${d.maxSp})`, 'gold');
       return;
     }
 
-    if (node.isShop && state.player.sp < state.player.maxSp) {
+    const dShop = computeDerived(state.player);
+    if (node.isShop && state.player.sp < dShop.maxSp) {
       const before = state.player.sp;
-      state.player.sp = Math.min(state.player.maxSp, state.player.sp + 2);
+      state.player.sp = Math.min(dShop.maxSp, state.player.sp + 2);
       enterBeat(node.startBeat);
-      showToast(`⚡ 쉼터에서 숨을 돌려 기력을 회복했다! (${before} → ${state.player.sp}/${state.player.maxSp})`, 'info');
+      showToast(`⚡ 쉼터에서 숨을 돌려 기력을 회복했다! (${before} → ${state.player.sp}/${dShop.maxSp})`, 'info');
       return;
     }
 
@@ -2255,7 +2319,7 @@
     const beat = node.beats[targetBeatId];
     if (beat && beat.passive) {
       const d = computeDerived(state.player);
-      const bonus = Math.floor(d[beat.passive.stat] / 2) + (state.player.classId === 'BARD' ? 2 : 0);
+      const bonus = Math.floor(d[beat.passive.stat] / 2) + (state.player.classId === 'BARD' ? 1 : 0);
       const r = rollDie(20, d.allyLuck);
       const ok = r === 20 || (r !== 1 && (r + bonus) >= beat.passive.target);
       if (ok && beat.passive.flag) state.flags[beat.passive.flag] = true;
@@ -2283,7 +2347,7 @@
     state.player.freeStatPts += pts;
     const d = computeDerived(state.player);
     state.player.hp = Math.min(d.maxHp, state.player.hp + 14);
-    state.player.sp = state.player.maxSp;
+    state.player.sp = d.maxSp;
     if (pts > 0) state.modal = 'LEVELUP';
   }
 
@@ -2295,7 +2359,7 @@
     for (const sk of cls.grantSkills) learnNewSkill(sk, true);
     const d = computeDerived(state.player);
     state.player.hp = Math.min(d.maxHp, state.player.hp + 16);
-    state.player.sp = state.player.maxSp;
+    state.player.sp = d.maxSp;
   }
 
   function grantPlayerItem(item) {
@@ -2355,6 +2419,7 @@
     if (!fx) return;
     const d = computeDerived(state.player);
     if (fx.advanceTo) advancePlayerClass(fx.advanceTo);
+    const dAfter = computeDerived(state.player);
     if (fx.flag) state.flags[fx.flag] = true;
     if (fx.incFlag) state.flags[fx.incFlag] = (state.flags[fx.incFlag] || 0) + 1;
     if (fx.grantAdv) state.tempAdv = true;
@@ -2372,10 +2437,10 @@
       const rIdx = randInt(0, state.player.consumables.length - 1);
       state.player.consumables.splice(rIdx, 1);
     }
-    if (fx.hpCostPct) state.player.hp = Math.max(1, state.player.hp - Math.round(d.maxHp * (fx.hpCostPct / 100)));
-    if (fx.hpPct) state.player.hp = clamp(state.player.hp + Math.round(d.maxHp * (fx.hpPct / 100)), 1, d.maxHp);
-    if (fx.gainToken) state.player.fateTokens = Math.min(d.maxTokens, state.player.fateTokens + fx.gainToken);
-    if (fx.gainSp) state.player.sp = Math.min(state.player.maxSp, state.player.sp + fx.gainSp);
+    if (fx.hpCostPct) state.player.hp = Math.max(1, state.player.hp - Math.round(dAfter.maxHp * (fx.hpCostPct / 100)));
+    if (fx.hpPct) state.player.hp = clamp(state.player.hp + Math.round(dAfter.maxHp * (fx.hpPct / 100)), 1, dAfter.maxHp);
+    if (fx.gainToken) state.player.fateTokens = Math.min(dAfter.maxTokens, state.player.fateTokens + fx.gainToken);
+    if (fx.gainSp) state.player.sp = Math.min(dAfter.maxSp, state.player.sp + fx.gainSp);
     if (fx.grantItem) state.player.consumables.push(fx.grantItem);
     if (fx.grantItem2) state.player.consumables.push(fx.grantItem2);
     if (fx.learnSkill) learnNewSkill(fx.learnSkill, !!fx.toastMsg);
@@ -2417,18 +2482,7 @@
     if (fx.bossBuff) state.bossMods.buffTags.push(fx.bossBuff);
     if (fx.bossBuff2) state.bossMods.buffTags.push(fx.bossBuff2);
 
-    if (fx.action === 'CAMP1_TALK') {
-      for (const cid of state.companions) state.bonds[cid] = (state.bonds[cid] || 0) + 1;
-      const cls = CLASSES[state.player.classId];
-      if (cls?.campSkill) learnNewSkill(cls.campSkill, true);
-      learnNewSkill('COMMON_WAR_SHOUT', true);
-      showToast('✨ 동료들과 유대가 깊어지고 새로운 직업 비기를 습득했다!', 'gold');
-    } else if (fx.action === 'CAMP1_SOLO') {
-      const cls = CLASSES[state.player.classId];
-      if (cls?.campSkill) learnNewSkill(cls.campSkill, true);
-      learnNewSkill('COMMON_WAR_SHOUT', true);
-      showToast('🔥 홀로 수련하여 새로운 비기를 깨우쳤다!', 'gold');
-    } else if (fx.toastMsg && !fx.desert) {
+    if (fx.toastMsg && !fx.desert) {
       showToast(fx.toastMsg, 'ok');
     }
 
@@ -2546,7 +2600,7 @@
       if (npcId) bondBonus = Math.max(0, state.bonds[npcId] || 0);
     }
 
-    const statBonus = Math.floor(d[ck.stat] / 2) + (state.player.classId === 'BARD' ? 2 : 0) + bondBonus;
+    const statBonus = Math.floor(d[ck.stat] / 2) + (state.player.classId === 'BARD' ? 1 : 0) + bondBonus;
 
     let hasAdv = false;
     if (!isTieRetry) {
@@ -2711,7 +2765,8 @@
       enemy: {
         ...tpl, hp: maxHp, maxHp, w, def, minDef: tpl.minDef || 0, minions, shield,
         crystalHp, crystalMaxHp, crystalDef: 2,
-        stunTurns: 0, shatterTurns: 0, burnTurns: 0, poisonTurns: 0
+        stunTurns: 0, shatterTurns: 0, burnTurns: 0, poisonTurns: 0,
+        silenceTurns: 0, silenceImmuneTurns: 0, confuseTurns: 0
       },
       scalingLabel: scale.label,
       remainingQueue,
@@ -2747,8 +2802,7 @@
       tempEvaBonus: 0,
       shieldPct: 0,
       guardFumbleUsed: false,
-      clericHealsLeft: tpl.kind === 'BOSS' ? 2 : 1,
-      clericBlessUsed: false,
+      seraSuppressBlockUsed: false,
       alchAcidUsed: false,
       triggeredPopups: [],
       activePopup: null,
@@ -2935,74 +2989,88 @@
 
         if (sid === 'COMMON_HEAVY_STRIKE') {
           e.shatterTurns = 2;
-          const h = dealSkillHit(sum + d.atk + 2, 0.2, '강타 돌파');
-          if (isSorcererDouble && e.hp > 0) { const h2 = Math.max(1, Math.round(h * 0.6)); applyDamageToEnemy(h2, target); cLog(`🔮 [더블 캐스팅] -${h2}`); }
-        } else if (sid === 'COMMON_FIRST_AID') {
-          const heal = Math.round((d.maxHp * 0.22 + sum * 2) * (isCrit ? 1.4 : 1));
-          state.player.hp = Math.min(d.maxHp, state.player.hp + heal);
+          const h = dealSkillHit(sum + d.atk, 0.15, '강타 돌파');
+          if (isSorcererDouble && e.hp > 0) { const h2 = Math.max(1, Math.round(h * 0.5)); applyDamageToEnemy(h2, target); cLog(`🔮 [더블 캐스팅] -${h2}`); }
+        } else if (sid === 'COMMON_GUARD_SEAL') {
+          const guardPct = isCrit ? 50 : isFumble ? 20 : 35;
+          cb.shieldPct = Math.max(cb.shieldPct, guardPct);
           cb.riftCorrosionTurns = 0;
-          state.playerFloating = { text: `+${heal} HP`, color: '#34d399' };
-          cLog(`💚 [응급 지혈] 다이스 ${sum} → +${heal} HP 회복 & 침식 정화!`);
+          state.playerFloating = { text: `🛡️ 방벽 ${guardPct}%`, color: '#7dd3fc' };
+          cLog(`🛡️ [수호 결계] 다이스 ${sum} → 다음 피격 -${guardPct}% · 침식 정화 & 제압 방어!`);
         } else if (sid === 'COMMON_SAND_TOSS') {
-          cb.tempEvaBonus = 45;
-          dealSkillHit(sum + d.AGI, 0, '모래 뿌리기');
-          cLog(`💨 회피율 +45% 확보!`);
+          cb.tempEvaBonus = 40;
+          dealSkillHit(sum + Math.floor(d.AGI / 2), 0, '모래 뿌리기');
+          cLog(`💨 이번 턴 회피율 +40% 확보!`);
         } else if (sid === 'COMMON_WAR_SHOUT') {
-          cb.turnAtkBonus += 6;
-          dealSkillHit(sum + d.STR, 0, '전장의 기합');
-          cLog(`🔥 공격 가중치 +6 부여!`);
+          cb.turnAtkBonus += 4;
+          dealSkillHit(sum + Math.floor(d.STR / 2), 0, '전장의 기합');
+          cLog(`🔥 공격 가중치 +4 부여!`);
         } else if (sid === 'COMMON_WEAK_SIGHT') {
           cb.weakSightNext = true;
-          dealSkillHit(sum + d.INT + 3, 0.5, '약점 통찰');
+          dealSkillHit(sum + Math.floor(d.INT / 2), 0.35, '약점 통찰');
         } else if (sid === 'COMMON_FIRE_TOSS') {
-          e.burnTurns = 3;
-          const h = dealSkillHit(sum + d.atk + 3, 0.25, '화염 투척술');
-          if (isSorcererDouble && e.hp > 0) { const h2 = Math.max(1, Math.round(h * 0.6)); applyDamageToEnemy(h2, target); cLog(`🔮 [더블 캐스팅] -${h2}`); }
+          e.burnTurns = Math.max(e.burnTurns, 2);
+          const h = dealSkillHit(sum + Math.floor(d.atk / 2), 0.15, '화염 투척술');
+          if (isSorcererDouble && e.hp > 0) { const h2 = Math.max(1, Math.round(h * 0.5)); applyDamageToEnemy(h2, target); cLog(`🔮 [더블 캐스팅] -${h2}`); }
         } else if (sid === 'WARRIOR_BATTLE_CRY') {
           cb.battleCryNext = true;
-          dealSkillHit(sum + d.STR + 2, 0.2, '전투의 함성');
-          cLog(`🔥 다음 기본 공격 피해 2배!`);
+          dealSkillHit(sum + d.STR, 0.15, '전투의 함성');
+          cLog(`🔥 다음 기본 공격 피해 1.75배!`);
         } else if (sid === 'WARRIOR_SHATTER_BLOW') {
-          e.shatterTurns = 3;
-          dealSkillHit(sum + d.STR + d.atk, 0.35, '분쇄 일격');
+          e.shatterTurns = 2;
+          dealSkillHit(sum + d.STR, 0.25, '분쇄 일격');
         } else if (sid === 'WARRIOR_IRON_WILL') {
           cb.ironWillTurns = 2;
-          dealSkillHit(sum + d.def + 2, 0.1, '강철의 의지');
-          cLog(`🛡️ 2턴 피해 -50% · 펌블/제압 무효!`);
+          dealSkillHit(sum + d.def, 0.1, '강철의 의지');
+          cLog(`🛡️ 2턴 피해 -40% · 펌블/제압 무효!`);
         } else if (sid === 'ROGUE_SHADOW_STEP') {
           cb.tempEvaBonus = 100; cb.forceCritNext = true;
-          dealSkillHit(sum + d.AGI + 3, 0.3, '그림자 밟기');
+          dealSkillHit(sum + Math.floor(d.AGI / 2), 0.2, '그림자 밟기');
           cLog(`🌑 확정 회피 + 다음 공격 크리티컬!`);
         } else if (sid === 'ROGUE_VENOM_BLADE') {
-          e.poisonTurns = 3;
-          dealSkillHit(sum + d.AGI + 3, 0.25, '맹독 칼날');
+          e.poisonTurns = Math.max(e.poisonTurns, 3);
+          dealSkillHit(sum + Math.floor(d.AGI / 2), 0.2, '맹독 칼날');
         } else if (sid === 'ROGUE_EXPOSE') {
           cb.exposeAll = true;
-          dealSkillHit(sum + d.AGI + 4, 0.4, '급소 해부');
+          dealSkillHit(sum + d.AGI, 0.35, '급소 해부');
         } else if (sid === 'BARD_SIREN_CHORD') {
           if (e.kind === 'BOSS') e.w = Math.max(6, e.w - 2);
           else e.stunTurns = 1;
-          dealSkillHit(sum + d.CHA + 2, 0.25, '매혹의 선율');
+          dealSkillHit(sum + d.CHA, 0.2, '매혹의 선율');
         } else if (sid === 'BARD_HEROIC_ANTHEM') {
           cb.anthemTurns = 3;
-          const heal = Math.round(d.maxHp * 0.12 + sum * 2);
-          state.player.hp = Math.min(d.maxHp, state.player.hp + heal);
-          state.playerFloating = { text: `+${heal} HP`, color: '#34d399' };
-          cLog(`🎵 [영웅의 찬가] 다이스 ${sum} → +${heal} HP & 3턴 공·방+3 & 제압 방어!`);
+          dealSkillHit(sum + Math.floor(d.CHA / 2), 0.15, '영웅의 찬가');
+          cLog(`🎵 [영웅의 찬가] 3턴 공·방+2, 큰눈+3% & 제압 방어!`);
         } else if (sid === 'BARD_DISCORD_NOTE') {
           cb.sleightMin = true;
-          dealSkillHit(sum + d.CHA + 4, 0.5, '불협화음 파열');
+          dealSkillHit(sum + Math.floor(d.CHA / 2), 0.35, '불협화음 파열');
         } else if (sid === 'SORCERER_ARCANE_BARRAGE') {
-          const h = dealSkillHit(sum + d.INT + 5, 0.5, '비전 연사 1타');
-          if (e.hp > 0) { const h2 = Math.max(2, Math.round(h * 0.6)); applyDamageToEnemy(h2, target); cLog(`🔮 [더블 캐스팅 2타] -${h2}`); }
-        } else if (sid === 'SORCERER_FATE_WARP') {
-          cb.forceCritNext = true;
-          const h = dealSkillHit(sum + d.INT + 3, 0.35, '운명 왜곡');
-          if (isSorcererDouble && e.hp > 0) { const h2 = Math.max(2, Math.round(h * 0.6)); applyDamageToEnemy(h2, target); cLog(`🔮 [더블 캐스팅] -${h2}`); }
-        } else if (sid === 'SORCERER_MIRROR_IMAGE') {
-          cb.tempEvaBonus = 100;
-          const h = dealSkillHit(sum + d.INT + 3, 0.3, '일렁이는 환영 1타');
-          if (e.hp > 0) { const h2 = Math.max(2, Math.round(h * 0.6)); applyDamageToEnemy(h2, target); cLog(`🔮 [더블 캐스팅 환영 2타] -${h2}`); }
+          const h = dealSkillHit(sum + d.INT, 0.4, '비전 연사 1타');
+          if (e.hp > 0) { const h2 = Math.max(2, Math.round(h * 0.5)); applyDamageToEnemy(h2, target); cLog(`🔮 [더블 캐스팅 2타] -${h2}`); }
+        } else if (sid === 'SORCERER_SILENCE_SEAL') {
+          const h = dealSkillHit(sum + Math.floor(d.INT / 2), 0.25, '침묵의 낙인');
+          if (isSorcererDouble && e.hp > 0) { const h2 = Math.max(1, Math.round(h * 0.5)); applyDamageToEnemy(h2, target); cLog(`🔮 [더블 캐스팅] -${h2}`); }
+          if (e.hp > 0) {
+            if (isFumble) {
+              cLog(`🔇 [침묵의 낙인] 펌블로 인해 침묵 봉인이 빗나갔다!`);
+            } else if (e.silenceImmuneTurns > 0) {
+              cLog(`🔇 [${e.name}] 침묵 내성 상태! (남은 내성 ${e.silenceImmuneTurns}턴)`);
+            } else {
+              e.silenceTurns = 1;
+              cLog(`🔇 [${e.name}] 침묵 부여! 다음 적 턴 행동 불가 (턴 넘김)!`);
+            }
+          }
+        } else if (sid === 'SORCERER_MIND_CONFUSE') {
+          const h = dealSkillHit(sum + Math.floor(d.INT / 2), 0.2, '혼돈의 안개');
+          if (isSorcererDouble && e.hp > 0) { const h2 = Math.max(1, Math.round(h * 0.5)); applyDamageToEnemy(h2, target); cLog(`🔮 [더블 캐스팅] -${h2}`); }
+          if (e.hp > 0) {
+            if (isFumble) {
+              cLog(`🌀 [혼돈의 안개] 펌블로 인해 혼란이 걸리지 않았다!`);
+            } else {
+              e.confuseTurns = Math.max(e.confuseTurns, isCrit ? 3 : 2);
+              cLog(`🌀 [${e.name}] ${e.confuseTurns}턴 혼란 부여! (적 턴 d20 < 10 시 자해!)`);
+            }
+          }
         }
 
         if (checkMidCombatPopupTrigger(false)) {
@@ -3057,6 +3125,17 @@
       } else {
         showToast(`💚 [붉은 약초 탕약] 체력 +${heal} 회복!`, 'ok');
       }
+    } else if (itemId === 'ITEM_SPIRIT_ELIXIR') {
+      state.player.consumables.splice(idx, 1);
+      const beforeSp = state.player.sp;
+      state.player.sp = Math.min(d.maxSp, state.player.sp + 2);
+      const gained = state.player.sp - beforeSp;
+      if (cb && state.sceneMode === 'COMBAT') {
+        state.playerFloating = { text: `+${gained} 기력`, color: '#7dd3fc' };
+        cLog(`⚡ [비전 기력수] 기력 +${gained} 회복! (${state.player.sp}/${d.maxSp} · 전투 사용 ${cb.combatItemUses}/${cb.maxCombatItemUses})`);
+      } else {
+        showToast(`⚡ [비전 기력수] 기력 +${gained} 회복! (${state.player.sp}/${d.maxSp})`, 'info');
+      }
     } else if (cb && state.sceneMode === 'COMBAT') {
       state.player.consumables.splice(idx, 1);
       if (itemId === 'ITEM_HOLY_WATER') {
@@ -3072,7 +3151,7 @@
         cb.tempEvaBonus = 100; cb.wardNullifyReady = true;
         cLog(`💨 [연막 분말] 이번 턴 확정 회피 & 제압 방어!`);
       } else if (itemId === 'ITEM_FIRE_OIL') {
-        cb.enemy.burnTurns = 3; cLog(`🔥 [화염 기름병] 3턴 화상 부여!`);
+        cb.enemy.burnTurns = Math.max(cb.enemy.burnTurns, 3); cLog(`🔥 [화염 기름병] 3턴 화상 부여!`);
       } else if (itemId === 'ITEM_STUN_VIAL') {
         if (cb.enemy.kind !== 'BOSS') cb.enemy.stunTurns = 1;
         cLog(`⚡ [기절 약병] 투척!`);
@@ -3084,157 +3163,138 @@
     render();
   }
 
-  // NPC Combat Support with Visible 1d6 Dice (6 = Critical 1.6x, 1 = Fumble 0 damage!)
+  // NPC Combat Support with Visible 1d6 Dice (6 = Critical 1.6x, 1 = Fumble 0 damage!) + Post-Roll Delay
   function runCompanionSupportPhase(phase, onDone) {
     const cb = state.combat;
-    if (!cb || cb.victory || cb.activePopup) { onDone(); return; }
+    if (!cb || cb.victory || cb.activePopup || phase !== 'OFFENSE') { onDone(); return; }
     const e = cb.enemy;
     const d = computeDerived(state.player);
     const activeAllies = state.companions.filter(cid => cid !== e.npcId && !(cb.silencedAllies[cid] > 0));
-    if (activeAllies.length === 0) { onDone(); return; }
+    if (activeAllies.length === 0 || e.hp <= 0) { onDone(); return; }
 
     const isBoss = e.kind === 'BOSS';
     const actions = [];
+    const hasLoren = activeAllies.includes('NPC_KNIGHT');
 
-    if (phase === 'OFFENSE' && e.hp > 0) {
-      const hasLoren = activeAllies.includes('NPC_KNIGHT');
-      for (const cid of activeAllies) {
-        const cp = COMPANIONS[cid];
-        const awakened = isAwakened(cid);
-        const mult = d.npcChaMult * (awakened ? 1.3 : 1.0);
+    for (const cid of activeAllies) {
+      const cp = COMPANIONS[cid];
+      const awakened = isAwakened(cid);
+      const mult = d.npcChaMult * (awakened ? 1.3 : 1.0);
 
-        if (cid === 'NPC_KNIGHT' && cb.turn % 2 === 1) {
-          actions.push({
-            npcId: cid,
-            line: pickRandom(cp.lines),
-            execute: (roll) => {
-              if (roll === 1) {
-                state.floatingDmg = { text: 'MISS!', color: '#94a3b8' };
-                cLog(`💀 [로렌의 턴] 다이스 1 (펌블!) → 공격이 빗나가 피해 없음!`);
-                return { effectText: '💀 [펌블! 다이스 1] 공격이 빗나가 피해 없음!', fumble: true };
-              }
-              const isCrit = roll === 6;
-              const baseDmg = (isBoss ? 7 : 5) + (roll - 3);
-              const dmg = Math.max(3, Math.round(baseDmg * mult * (isCrit ? 1.6 : 1.0)));
-              const shield = awakened ? 45 : 35;
-              applyDamageToEnemy(dmg, 'BOSS');
-              cb.shieldPct = Math.max(cb.shieldPct, shield);
-              state.shakeTarget = 'enemy';
-              state.floatingDmg = { text: isCrit ? `-${dmg}!!` : `-${dmg}`, color: isCrit ? '#facc15' : cp.color };
-              cLog(`🛡️ [로렌의 턴] 다이스 ${roll}${isCrit ? ' 크리티컬!' : ''} → -${dmg} & 피해 ${shield}% 방패`);
-              return { effectText: `${isCrit ? '🌟 [크리티컬! 6] ' : `🎲 [${roll}] `}적에게 ${dmg} 피해 · 방패 ${shield}%`, fumble: false };
-            }
-          });
-        } else if (cid === 'NPC_ARCHER' && ((hasLoren ? cb.turn % 2 === 0 : cb.turn % 2 === 1))) {
-          const hitCrystal = e.crystalHp > 0;
-          actions.push({
-            npcId: cid,
-            line: hitCrystal ? '"저 빛나는 공명석부터 깨뜨려 줄게!"' : pickRandom(cp.lines),
-            execute: (roll) => {
-              if (roll === 1) {
-                state.floatingDmg = { text: 'MISS!', color: '#94a3b8' };
-                cLog(`💀 [리아의 턴] 다이스 1 (펌블!) → 화살이 빗나가 피해 없음!`);
-                return { effectText: '💀 [펌블! 다이스 1] 화살이 빗나가 피해 없음!', fumble: true };
-              }
-              const isCrit = roll === 6;
-              const baseDmg = (isBoss ? 9 : 6) + (roll - 3);
-              const dmg = Math.max(4, Math.round(baseDmg * mult * (isCrit ? 1.6 : 1.0)));
-              if (awakened) e.eva = 0;
-              if (e.minions > 0) {
-                e.minions--;
-                state.shakeTarget = 'enemy';
-                state.floatingDmg = { text: '호위 저격!', color: cp.color };
-                cLog(`🏹 [리아의 턴] 다이스 ${roll} → 호위병 처치!`);
-                return { effectText: `🏹 [${roll}] 보스 호위병 즉결 저격!`, fumble: false };
-              }
-              if (hitCrystal) {
-                applyDamageToEnemy(dmg, 'CRYSTAL');
-                state.shakeTarget = 'enemy';
-                state.floatingDmg = { text: `공명석 -${dmg}`, color: '#d8b4fe' };
-                cLog(`🏹 [리아의 턴] 다이스 ${roll}${isCrit ? ' 크리!' : ''} → 공명석 -${dmg}`);
-                return { effectText: `${isCrit ? '🌟 [크리티컬! 6] ' : `🎲 [${roll}] `}공명석 우선 저격 -${dmg}!`, fumble: false };
-              }
-              applyDamageToEnemy(dmg, 'BOSS');
-              state.shakeTarget = 'enemy';
-              state.floatingDmg = { text: isCrit ? `-${dmg}!!` : `-${dmg}`, color: isCrit ? '#facc15' : cp.color };
-              cLog(`🏹 [리아의 턴] 다이스 ${roll}${isCrit ? ' 크리티컬!' : ''} → 방어무시 -${dmg}`);
-              return { effectText: `${isCrit ? '🌟 [크리티컬! 6] ' : `🎲 [${roll}] `}방어 무시 사격 -${dmg}!`, fumble: false };
-            }
-          });
-        } else if (cid === 'NPC_ALCHEMIST' && (!cb.alchAcidUsed || (cb.turn > 1 && cb.turn % 3 === 1))) {
-          const isFirst = !cb.alchAcidUsed;
-          actions.push({
-            npcId: cid,
-            line: pickRandom(cp.lines),
-            execute: (roll) => {
-              if (roll === 1) {
-                state.floatingDmg = { text: '불발!', color: '#94a3b8' };
-                cLog(`💀 [벡스의 턴] 다이스 1 (펌블!) → 플라스크가 불발되어 피해 없음!`);
-                return { effectText: '💀 [펌블! 다이스 1] 플라스크 불발! 피해 없음!', fumble: true };
-              }
-              const isCrit = roll === 6;
-              const defDrop = isBoss ? (awakened ? 5 : 3) : (awakened ? 4 : 3);
-              const baseDmg = (isBoss ? 6 : 5) + (roll - 3);
-              const dmg = Math.max(3, Math.round(baseDmg * mult * (isCrit ? 1.6 : 1.0)));
-              if (isFirst) {
-                cb.alchAcidUsed = true;
-                e.def = Math.max(e.minDef || 0, e.def - defDrop);
-                e.burnTurns = Math.max(e.burnTurns, awakened ? 4 : 3);
-                applyDamageToEnemy(dmg, 'BOSS');
-                state.shakeTarget = 'enemy';
-                state.floatingDmg = { text: isCrit ? `-${dmg}!!` : `-${dmg}`, color: isCrit ? '#facc15' : cp.color };
-                cLog(`🧪 [벡스의 턴] 다이스 ${roll}${isCrit ? ' 크리!' : ''} → 산성탄 -${dmg} & 방어→${e.def}`);
-                return { effectText: `${isCrit ? '🌟 [크리티컬! 6] ' : `🎲 [${roll}] `}산성탄 -${dmg} · 방어→${e.def} & 화상`, fumble: false };
-              }
-              applyDamageToEnemy(dmg, 'BOSS');
-              e.burnTurns = Math.max(e.burnTurns, 2);
-              state.shakeTarget = 'enemy';
-              state.floatingDmg = { text: isCrit ? `-${dmg}!!` : `-${dmg}`, color: isCrit ? '#facc15' : cp.color };
-              cLog(`🔥 [벡스의 턴] 다이스 ${roll}${isCrit ? ' 크리!' : ''} → 화염병 -${dmg} & 화상`);
-              return { effectText: `${isCrit ? '🌟 [크리티컬! 6] ' : `🎲 [${roll}] `}화염 플라스크 -${dmg} & 화상`, fumble: false };
-            }
-          });
-        } else if (cid === 'NPC_CLERIC' && cb.turn === 2 && !cb.clericBlessUsed && state.player.hp > d.maxHp * 0.65) {
-          actions.push({
-            npcId: cid,
-            line: pickRandom(cp.blessLines),
-            execute: (roll) => {
-              cb.clericBlessUsed = true;
-              if (roll === 1) {
-                cLog(`💀 [세라의 턴] 다이스 1 (펌블!) → 성광이 흩어져 피해 없음!`);
-                return { effectText: '💀 [펌블! 다이스 1] 성광이 흩어져 효과 없음!', fumble: true };
-              }
-              const isCrit = roll === 6;
-              const dmg = Math.max(3, Math.round((5 + (roll - 3)) * mult * (isCrit ? 1.6 : 1.0)));
-              cb.turnDefBonus += 2;
-              applyDamageToEnemy(dmg, 'BOSS');
-              state.shakeTarget = 'enemy';
-              state.floatingDmg = { text: `-${dmg}`, color: isCrit ? '#facc15' : cp.color };
-              cLog(`✨ [세라의 턴] 다이스 ${roll}${isCrit ? ' 크리!' : ''} → 성광 -${dmg} & 방어 +2`);
-              return { effectText: `${isCrit ? '🌟 [크리티컬! 6] ' : `🎲 [${roll}] `}성광 -${dmg} 피해 · 방어 +2`, fumble: false };
-            }
-          });
-        }
-      }
-    } else if (phase === 'HEAL') {
-      if (activeAllies.includes('NPC_CLERIC') && cb.clericHealsLeft > 0 && state.player.hp <= d.maxHp * 0.65) {
-        const cp = COMPANIONS.NPC_CLERIC;
-        const awakened = isAwakened('NPC_CLERIC');
+      if (cid === 'NPC_KNIGHT' && cb.turn % 2 === 1) {
         actions.push({
-          npcId: 'NPC_CLERIC',
-          line: pickRandom(cp.healLines),
+          npcId: cid,
+          line: pickRandom(cp.lines),
           execute: (roll) => {
-            cb.clericHealsLeft--;
             if (roll === 1) {
-              cLog(`💀 [세라의 턴] 다이스 1 (펌블!) → 치유 기도가 끊겼다!`);
-              return { effectText: '💀 [펌블! 다이스 1] 기도가 끊겨 치유 실패!', fumble: true };
+              state.floatingDmg = { text: 'MISS!', color: '#94a3b8' };
+              cLog(`💀 [로렌의 턴] 다이스 1 (펌블!) → 공격이 빗나가 피해 없음!`);
+              return { effectText: '💀 [펌블! 다이스 1] 공격이 빗나가 피해 없음!', fumble: true };
             }
             const isCrit = roll === 6;
-            const heal = Math.round(d.maxHp * (awakened ? 0.26 : 0.18) * d.npcChaMult * (isCrit ? 1.5 : 1.0));
-            state.player.hp = Math.min(d.maxHp, state.player.hp + heal);
-            state.playerFloating = { text: `+${heal} HP`, color: '#34d399' };
-            cLog(`✨ [세라의 턴] 다이스 ${roll}${isCrit ? ' 대치유!' : ''} → +${heal} HP 회복!`);
-            return { effectText: `${isCrit ? '🌟 [크리티컬! 6] ' : `🎲 [${roll}] `}치유의 기도 +${heal} HP!`, fumble: false };
+            const baseDmg = (isBoss ? 7 : 5) + (roll - 3);
+            const dmg = Math.max(3, Math.round(baseDmg * mult * (isCrit ? 1.6 : 1.0)));
+            const shield = awakened ? 45 : 35;
+            applyDamageToEnemy(dmg, 'BOSS');
+            cb.shieldPct = Math.max(cb.shieldPct, shield);
+            state.shakeTarget = 'enemy';
+            state.floatingDmg = { text: isCrit ? `-${dmg}!!` : `-${dmg}`, color: isCrit ? '#facc15' : cp.color };
+            cLog(`🛡️ [로렌의 턴] 다이스 ${roll}${isCrit ? ' 크리티컬!' : ''} → -${dmg} & 피해 ${shield}% 방패`);
+            return { effectText: `${isCrit ? '🌟 [크리티컬! 6] ' : `🎲 [${roll}] `}적에게 ${dmg} 피해 · 방패 ${shield}%`, fumble: false };
+          }
+        });
+      } else if (cid === 'NPC_ARCHER' && ((hasLoren ? cb.turn % 2 === 0 : cb.turn % 2 === 1))) {
+        const hitCrystal = e.crystalHp > 0;
+        actions.push({
+          npcId: cid,
+          line: hitCrystal ? '"저 빛나는 공명석부터 깨뜨려 줄게!"' : pickRandom(cp.lines),
+          execute: (roll) => {
+            if (roll === 1) {
+              state.floatingDmg = { text: 'MISS!', color: '#94a3b8' };
+              cLog(`💀 [리아의 턴] 다이스 1 (펌블!) → 화살이 빗나가 피해 없음!`);
+              return { effectText: '💀 [펌블! 다이스 1] 화살이 빗나가 피해 없음!', fumble: true };
+            }
+            const isCrit = roll === 6;
+            const baseDmg = (isBoss ? 9 : 6) + (roll - 3);
+            const dmg = Math.max(4, Math.round(baseDmg * mult * (isCrit ? 1.6 : 1.0)));
+            if (awakened) e.eva = 0;
+            if (e.minions > 0) {
+              e.minions--;
+              state.shakeTarget = 'enemy';
+              state.floatingDmg = { text: '호위 저격!', color: cp.color };
+              cLog(`🏹 [리아의 턴] 다이스 ${roll} → 호위병 처치!`);
+              return { effectText: `🏹 [${roll}] 보스 호위병 즉결 저격!`, fumble: false };
+            }
+            if (hitCrystal) {
+              applyDamageToEnemy(dmg, 'CRYSTAL');
+              state.shakeTarget = 'enemy';
+              state.floatingDmg = { text: `공명석 -${dmg}`, color: '#d8b4fe' };
+              cLog(`🏹 [리아의 턴] 다이스 ${roll}${isCrit ? ' 크리!' : ''} → 공명석 -${dmg}`);
+              return { effectText: `${isCrit ? '🌟 [크리티컬! 6] ' : `🎲 [${roll}] `}공명석 우선 저격 -${dmg}!`, fumble: false };
+            }
+            applyDamageToEnemy(dmg, 'BOSS');
+            state.shakeTarget = 'enemy';
+            state.floatingDmg = { text: isCrit ? `-${dmg}!!` : `-${dmg}`, color: isCrit ? '#facc15' : cp.color };
+            cLog(`🏹 [리아의 턴] 다이스 ${roll}${isCrit ? ' 크리티컬!' : ''} → 방어무시 -${dmg}`);
+            return { effectText: `${isCrit ? '🌟 [크리티컬! 6] ' : `🎲 [${roll}] `}방어 무시 사격 -${dmg}!`, fumble: false };
+          }
+        });
+      } else if (cid === 'NPC_ALCHEMIST' && (!cb.alchAcidUsed || (cb.turn > 1 && cb.turn % 3 === 1))) {
+        const isFirst = !cb.alchAcidUsed;
+        actions.push({
+          npcId: cid,
+          line: pickRandom(cp.lines),
+          execute: (roll) => {
+            if (roll === 1) {
+              state.floatingDmg = { text: '불발!', color: '#94a3b8' };
+              cLog(`💀 [벡스의 턴] 다이스 1 (펌블!) → 플라스크가 불발되어 피해 없음!`);
+              return { effectText: '💀 [펌블! 다이스 1] 플라스크 불발! 피해 없음!', fumble: true };
+            }
+            const isCrit = roll === 6;
+            const defDrop = isBoss ? (awakened ? 5 : 3) : (awakened ? 4 : 3);
+            const baseDmg = (isBoss ? 6 : 5) + (roll - 3);
+            const dmg = Math.max(3, Math.round(baseDmg * mult * (isCrit ? 1.6 : 1.0)));
+            if (isFirst) {
+              cb.alchAcidUsed = true;
+              e.def = Math.max(e.minDef || 0, e.def - defDrop);
+              e.burnTurns = Math.max(e.burnTurns, awakened ? 4 : 3);
+              applyDamageToEnemy(dmg, 'BOSS');
+              state.shakeTarget = 'enemy';
+              state.floatingDmg = { text: isCrit ? `-${dmg}!!` : `-${dmg}`, color: isCrit ? '#facc15' : cp.color };
+              cLog(`🧪 [벡스의 턴] 다이스 ${roll}${isCrit ? ' 크리!' : ''} → 산성탄 -${dmg} & 방어→${e.def}`);
+              return { effectText: `${isCrit ? '🌟 [크리티컬! 6] ' : `🎲 [${roll}] `}산성탄 -${dmg} · 방어→${e.def} & 화상`, fumble: false };
+            }
+            applyDamageToEnemy(dmg, 'BOSS');
+            e.burnTurns = Math.max(e.burnTurns, 2);
+            state.shakeTarget = 'enemy';
+            state.floatingDmg = { text: isCrit ? `-${dmg}!!` : `-${dmg}`, color: isCrit ? '#facc15' : cp.color };
+            cLog(`🔥 [벡스의 턴] 다이스 ${roll}${isCrit ? ' 크리!' : ''} → 화염병 -${dmg} & 화상`);
+            return { effectText: `${isCrit ? '🌟 [크리티컬! 6] ' : `🎲 [${roll}] `}화염 플라스크 -${dmg} & 화상`, fumble: false };
+          }
+        });
+      } else if (cid === 'NPC_CLERIC' && cb.turn % 3 === 2) {
+        // Sera rebalanced: NO healing, acts every 3 turns with light strike + brief 1-turn light guard (15%/20%, crit 25%)
+        actions.push({
+          npcId: cid,
+          line: pickRandom(cp.blessLines),
+          execute: (roll) => {
+            if (roll === 1) {
+              state.floatingDmg = { text: 'MISS!', color: '#94a3b8' };
+              cLog(`💀 [세라의 턴] 다이스 1 (펌블!) → 성광이 흩어져 효과 없음!`);
+              return { effectText: '💀 [펌블! 다이스 1] 성광이 흩어져 효과 없음!', fumble: true };
+            }
+            const isCrit = roll === 6;
+            const bonusUndead = (e.undead || isBoss) ? 2 : 0;
+            const baseDmg = 4 + (roll - 3) + bonusUndead;
+            const dmg = Math.max(2, Math.round(baseDmg * mult * (isCrit ? 1.6 : 1.0)));
+            const guardPct = isCrit ? 25 : (awakened ? 20 : 15);
+            cb.shieldPct = Math.max(cb.shieldPct, guardPct);
+            if (isCrit) e.w = Math.max(4, e.w - 1);
+            applyDamageToEnemy(dmg, 'BOSS');
+            state.shakeTarget = 'enemy';
+            state.floatingDmg = { text: isCrit ? `-${dmg}!!` : `-${dmg}`, color: isCrit ? '#facc15' : cp.color };
+            cLog(`✨ [세라의 턴] 다이스 ${roll}${isCrit ? ' 크리!' : ''} → 성광 -${dmg} & 1턴 보호막 ${guardPct}%${isCrit ? ' · 적 공격력-1' : ''}`);
+            return { effectText: `${isCrit ? '🌟 [크리티컬! 6] ' : `🎲 [${roll}] `}성광 -${dmg} · 1턴 피해 -${guardPct}%${isCrit ? ' (적 약화)' : ''}`, fumble: false };
           }
         });
       }
@@ -3249,7 +3309,7 @@
         onDone();
         return;
       }
-      if (idx >= actions.length || (phase === 'OFFENSE' && e.hp <= 0)) {
+      if (idx >= actions.length || e.hp <= 0) {
         state.npcCutin = null;
         state.floatingDmg = null;
         state.playerFloating = null;
@@ -3284,36 +3344,55 @@
         false,
         false,
         () => {
-          const outcome = act.execute(npcRoll);
+          // Pause 600ms after the NPC die lands so the player can clearly read the rolled number
           state.npcCutin = {
             npcId: act.npcId,
             name: cp.name,
             spriteKey: cp.spriteKey,
             color: cp.color,
             line: act.line,
-            effectText: outcome.effectText,
-            fumble: outcome.fumble
+            effectText: `🎲 다이스 결과: ${npcRoll}${npcRoll === 6 ? ' (크리티컬!)' : npcRoll === 1 ? ' (펌블!)' : ''}`,
+            fumble: npcRoll === 1
           };
           render();
 
           setTimeout(() => {
-            state.floatingDmg = null;
-            state.playerFloating = null;
-            if (checkMidCombatPopupTrigger(false)) {
+            if (!state.combat || cb.victory || cb.activePopup) {
               state.npcCutin = null;
-              state.combatBusy = false;
-              render();
+              onDone();
               return;
             }
-            if (e.hp <= 0) {
-              state.npcCutin = null;
-              handleCombatWin();
-              state.combatBusy = false;
-              render();
-              return;
-            }
-            playNext();
-          }, 950);
+            const outcome = act.execute(npcRoll);
+            state.npcCutin = {
+              npcId: act.npcId,
+              name: cp.name,
+              spriteKey: cp.spriteKey,
+              color: cp.color,
+              line: act.line,
+              effectText: outcome.effectText,
+              fumble: outcome.fumble
+            };
+            render();
+
+            setTimeout(() => {
+              state.floatingDmg = null;
+              state.playerFloating = null;
+              if (checkMidCombatPopupTrigger(false)) {
+                state.npcCutin = null;
+                state.combatBusy = false;
+                render();
+                return;
+              }
+              if (e.hp <= 0) {
+                state.npcCutin = null;
+                handleCombatWin();
+                state.combatBusy = false;
+                render();
+                return;
+              }
+              playNext();
+            }, 1300);
+          }, 600);
         },
         { ownerLabel: `🤝 ${cp.short}의 턴`, fumble: npcRoll === 1 }
       );
@@ -3327,8 +3406,8 @@
     runCompanionSupportPhase('OFFENSE', () => {
       if (!state.combat || cb.victory || cb.activePopup) { state.combatBusy = false; render(); return; }
 
-      if (e.burnTurns > 0 && e.hp > 0) { applyDamageToEnemy(6, 'BOSS'); e.burnTurns--; }
-      if (e.poisonTurns > 0 && e.hp > 0) { applyDamageToEnemy(6, 'BOSS'); e.poisonTurns--; }
+      if (e.burnTurns > 0 && e.hp > 0) { applyDamageToEnemy(5, 'BOSS'); e.burnTurns--; }
+      if (e.poisonTurns > 0 && e.hp > 0) { applyDamageToEnemy(5, 'BOSS'); e.poisonTurns--; }
 
       if (checkMidCombatPopupTrigger(false)) {
         state.combatBusy = false; render(); return;
@@ -3339,72 +3418,70 @@
 
       runEnemyTurn(() => {
         if (!state.combat || cb.victory || cb.activePopup) { state.combatBusy = false; render(); return; }
-        runCompanionSupportPhase('HEAL', () => {
-          if (!state.combat || cb.victory || cb.activePopup) { state.combatBusy = false; render(); return; }
 
-          if (cb.opts.surviveTurns && cb.turn >= cb.opts.surviveTurns) {
-            cb.victory = true;
-            cb.clashEnded = true;
-            state.combatBusy = false;
-            state.lastDiceAnim = null;
-            if (cb.opts.damageGoal) {
-              const ok = cb.totalDamageDealt >= cb.opts.damageGoal;
-              cLog(ok
-                ? `🏆 3턴 격돌 목표 달성! (누적 피해 ${cb.totalDamageDealt}/${cb.opts.damageGoal})`
-                : `⚠️ 3턴 생존 완료 — 누적 피해 목표 미달 (${cb.totalDamageDealt}/${cb.opts.damageGoal})`);
-            } else {
-              cLog(`🏆 ${cb.opts.surviveTurns}턴 방어 성공!`);
-            }
-            render();
-            return;
-          }
-
-          if (cb.ironWillTurns > 0) cb.ironWillTurns--;
-          if (cb.anthemTurns > 0) cb.anthemTurns--;
-          if (e.shatterTurns > 0) e.shatterTurns--;
-          cb.tempEvaBonus = 0;
-          cb.wardNullifyReady = false;
-
-          for (const cid of Object.keys(cb.silencedAllies)) {
-            cb.silencedAllies[cid]--;
-            if (cb.silencedAllies[cid] <= 0) delete cb.silencedAllies[cid];
-          }
-
-          if (cb.pendingEnrageP2) {
-            cb.enrageDelayTurns--;
-            if (cb.enrageDelayTurns <= 0) {
-              cb.pendingEnrageP2 = false;
-              if (cb.bossPhase === 2) {
-                const sc = getPartyScaling();
-                e.dice = '3d4'; e.w = 15 + sc.bossWBonus;
-                cLog('💢 성수의 억제력이 풀리며 바르가스가 3d4 대검으로 각성했다!');
-              }
-            }
-          }
-
-          if (e.isFinalBoss && cb.bossPhase >= 2) {
-            cb.suppressCounter++;
-            if (cb.suppressCounter === 2) {
-              cb.suppressTelegraph = true;
-              cLog('⚠️ [전장 제압 예고!] 다음 적 턴 동료 1명 침묵 + 침식 발동!');
-            }
-          }
-
-          if (e.isFinalBoss && cb.bossPhase >= 3) {
-            cb.counterToggle++;
-            cb.bossCounterStance = (cb.counterToggle % 2 === 1);
-            if (cb.bossCounterStance) cLog('⚠️ [철완의 반격 태세!] 이번 턴 기본 공격 시 즉시 반격!');
-          } else {
-            cb.bossCounterStance = false;
-          }
-
-          cb.turn++;
-          cb.activeOwner = 'PLAYER';
-          state.lastDiceAnim = null;
-          checkMidCombatPopupTrigger(false);
+        if (cb.opts.surviveTurns && cb.turn >= cb.opts.surviveTurns) {
+          cb.victory = true;
+          cb.clashEnded = true;
           state.combatBusy = false;
+          state.lastDiceAnim = null;
+          if (cb.opts.damageGoal) {
+            const ok = cb.totalDamageDealt >= cb.opts.damageGoal;
+            cLog(ok
+              ? `🏆 3턴 격돌 목표 달성! (누적 피해 ${cb.totalDamageDealt}/${cb.opts.damageGoal})`
+              : `⚠️ 3턴 생존 완료 — 누적 피해 목표 미달 (${cb.totalDamageDealt}/${cb.opts.damageGoal})`);
+          } else {
+            cLog(`🏆 ${cb.opts.surviveTurns}턴 방어 성공!`);
+          }
           render();
-        });
+          return;
+        }
+
+        if (cb.ironWillTurns > 0) cb.ironWillTurns--;
+        if (cb.anthemTurns > 0) cb.anthemTurns--;
+        if (e.shatterTurns > 0) e.shatterTurns--;
+        if (e.silenceImmuneTurns > 0) e.silenceImmuneTurns--;
+        cb.tempEvaBonus = 0;
+        cb.wardNullifyReady = false;
+
+        for (const cid of Object.keys(cb.silencedAllies)) {
+          cb.silencedAllies[cid]--;
+          if (cb.silencedAllies[cid] <= 0) delete cb.silencedAllies[cid];
+        }
+
+        if (cb.pendingEnrageP2) {
+          cb.enrageDelayTurns--;
+          if (cb.enrageDelayTurns <= 0) {
+            cb.pendingEnrageP2 = false;
+            if (cb.bossPhase === 2) {
+              const sc = getPartyScaling();
+              e.dice = '3d4'; e.w = 15 + sc.bossWBonus;
+              cLog('💢 성수의 억제력이 풀리며 바르가스가 3d4 대검으로 각성했다!');
+            }
+          }
+        }
+
+        if (e.isFinalBoss && cb.bossPhase >= 2) {
+          cb.suppressCounter++;
+          if (cb.suppressCounter === 2) {
+            cb.suppressTelegraph = true;
+            cLog('⚠️ [전장 제압 예고!] 다음 적 턴 동료 1명 침묵 + 침식 발동!');
+          }
+        }
+
+        if (e.isFinalBoss && cb.bossPhase >= 3) {
+          cb.counterToggle++;
+          cb.bossCounterStance = (cb.counterToggle % 2 === 1);
+          if (cb.bossCounterStance) cLog('⚠️ [철완의 반격 태세!] 이번 턴 기본 공격 시 즉시 반격!');
+        } else {
+          cb.bossCounterStance = false;
+        }
+
+        cb.turn++;
+        cb.activeOwner = 'PLAYER';
+        state.lastDiceAnim = null;
+        checkMidCombatPopupTrigger(false);
+        state.combatBusy = false;
+        render();
       });
     });
   }
@@ -3441,9 +3518,10 @@
       }
     }
 
-    const anthemBonus = cb.anthemTurns > 0 ? 3 : 0;
-    const weight = d.atk + cb.turnAtkBonus + anthemBonus;
-    const atkRes = rollAttack(d.attackDice, weight, d.allyLuck + anthemBonus, {
+    const anthemAtk = cb.anthemTurns > 0 ? 2 : 0;
+    const anthemLuck = cb.anthemTurns > 0 ? 3 : 0;
+    const weight = d.atk + cb.turnAtkBonus + anthemAtk;
+    const atkRes = rollAttack(d.attackDice, weight, d.allyLuck + anthemLuck, {
       critBonusPct: d.critBonusPct,
       guardFumbleOnce: !!d.setFlags.sovereign && !cb.guardFumbleUsed,
       ignoreFumble: cb.ironWillTurns > 0,
@@ -3455,7 +3533,7 @@
     const isHi = ['CRIT', 'SUPER_CRIT', 'HYPER_CRIT', 'JACKPOT_666'].includes(atkRes.tag);
     animateDice(d.attackDice, atkRes.rolls, `${atkRes.actionName} [${atkRes.rolls.join('·')}]`, isHi, false, false, () => {
       let rawDmg = atkRes.rawDamage;
-      if (cb.battleCryNext) { rawDmg = Math.round(rawDmg * 2); cb.battleCryNext = false; }
+      if (cb.battleCryNext) { rawDmg = Math.round(rawDmg * 1.75); cb.battleCryNext = false; }
 
       const hittingCrystal = cb.targetMode === 'CRYSTAL' && e.crystalHp > 0;
       const targetName = hittingCrystal ? '붉은 공명석' : e.name;
@@ -3476,7 +3554,7 @@
       } else {
         const baseDef = hittingCrystal ? e.crystalDef : e.def;
         let tDef = cb.enemy.shatterTurns > 0 ? Math.max(hittingCrystal ? 0 : (e.minDef || 0), Math.floor(baseDef * 0.5)) : baseDef;
-        const pRatio = clamp(atkRes.defPierceRatio + (cb.exposeAll ? 0.4 : 0) + (cb.weakSightNext ? 0.5 : 0), 0, 1);
+        const pRatio = clamp(atkRes.defPierceRatio + (cb.exposeAll ? 0.35 : 0) + (cb.weakSightNext ? 0.45 : 0), 0, 1);
         cb.weakSightNext = false;
         let finalDmg = calcFinalDamage(rawDmg, tDef, d.defPierce, pRatio) + atkRes.extraFlatDmg;
         if (d.setFlags.counter8 && (isHi || atkRes.shieldPct > 0)) finalDmg += 8;
@@ -3494,8 +3572,9 @@
           finalDmg += warriorExtra;
         }
 
-        if (state.player.classId === 'BARD' && atkRes.isMultiMatch) {
-          state.player.hp = Math.min(d.maxHp, state.player.hp + Math.max(4, Math.round(d.maxHp * 0.06)));
+        if (state.player.classId === 'BARD' && atkRes.isMultiMatch && state.player.sp < d.maxSp) {
+          state.player.sp = Math.min(d.maxSp, state.player.sp + 1);
+          state.playerFloating = { text: '+1 기력', color: '#7dd3fc' };
         }
 
         applyDamageToEnemy(finalDmg, hittingCrystal ? 'CRYSTAL' : 'BOSS');
@@ -3505,7 +3584,6 @@
         cLog(`[플레이어] ${atkRes.actionName}, 다이스 ${atkRes.sum} → [${targetName}] -${finalDmg}${pNote}`);
 
         if (atkRes.shieldPct > 0) cb.shieldPct = Math.max(cb.shieldPct, atkRes.shieldPct);
-        if (atkRes.lifestealPct > 0) state.player.hp = Math.min(d.maxHp, state.player.hp + Math.max(2, Math.round(finalDmg * 0.25)));
       }
 
       if (checkMidCombatPopupTrigger(false)) { state.combatBusy = false; render(); return; }
@@ -3529,42 +3607,7 @@
     state.lastDiceAnim = null;
     render();
 
-    setTimeout(() => {
-      if (cb.riftCorrosionTurns > 0) {
-        cb.riftCorrosionTurns--;
-        state.player.hp = Math.max(1, state.player.hp - 6);
-        cLog('🟣 [균열 침식] 붉은 기운이 살을 파고든다 (-6 HP)');
-      }
-
-      if (cb.suppressTelegraph) {
-        cb.suppressTelegraph = false;
-        cb.suppressCounter = 0;
-        const seraNullify = state.companions.includes('NPC_CLERIC') && isAwakened('NPC_CLERIC') && !(cb.silencedAllies.NPC_CLERIC > 0);
-        if (cb.wardNullifyReady || seraNullify) {
-          cb.wardNullifyReady = false;
-          cLog(seraNullify
-            ? '✨ [각성 세라의 성광] 바르가스의 [전장 제압]을 완벽히 무효화했다!'
-            : '🛡️ [수호 방어] 바르가스의 [전장 제압]을 튕겨냈다!');
-        } else {
-          const candidates = state.companions.filter(cid => !(cb.silencedAllies[cid] > 0));
-          if (candidates.length > 0) {
-            const victim = pickRandom(candidates);
-            cb.silencedAllies[victim] = 2;
-            cLog(`🔇 [전장 제압!] ${COMPANIONS[victim].short} 2턴 침묵 봉인 + 균열 침식!`);
-          } else {
-            cLog('🔇 [전장 제압!] 균열 침식 발동 (매 턴 -6 HP)!');
-          }
-          cb.riftCorrosionTurns = 3;
-        }
-      }
-
-      if (e.stunTurns > 0) {
-        e.stunTurns--;
-        cLog(`💫 [${e.name}] 기절 상태로 행동 불가!`);
-        setTimeout(onDone, 450);
-        return;
-      }
-
+    const executeNormalEnemyAttack = () => {
       const punishCrit = cb.enemyGuaranteedCrit;
       cb.enemyGuaranteedCrit = false;
       const eRes = rollAttack(e.dice, e.w, d.enemyLuck, {
@@ -3577,7 +3620,7 @@
       animateDice(e.dice, eRes.rolls, `다이스 ${eRes.sum}`, punishCrit || eRes.tag !== 'NORMAL', true, false, () => {
         setTimeout(() => {
           let raw = eRes.rawDamage;
-          if (cb.ironWillTurns > 0) raw = Math.round(raw * 0.5);
+          if (cb.ironWillTurns > 0) raw = Math.round(raw * 0.6);
           if (cb.shieldPct > 0) { raw = Math.round(raw * (1 - cb.shieldPct / 100)); cb.shieldPct = 0; }
 
           let dodgedByCloak = false;
@@ -3597,7 +3640,7 @@
               : `[${e.name}] 공격, 다이스 ${eRes.sum} → 회피!`);
             if (d.setFlags.critEvade) cb.forceCritNext = true;
           } else {
-            const myDef = d.def + cb.turnDefBonus + (cb.anthemTurns > 0 ? 3 : 0);
+            const myDef = d.def + cb.turnDefBonus + (cb.anthemTurns > 0 ? 2 : 0);
             const totalPierce = clamp((eRes.defPierceRatio || 0) + (e.bossPierce || 0), 0, 0.85);
             const dmg = calcFinalDamage(raw, myDef, 0, totalPierce);
             state.player.hp = Math.max(0, state.player.hp - dmg);
@@ -3628,6 +3671,94 @@
           setTimeout(() => { state.playerFloating = null; onDone(); }, 620);
         }, 400);
       }, { ownerLabel: `☠️ ${e.name}` });
+    };
+
+    setTimeout(() => {
+      if (cb.riftCorrosionTurns > 0) {
+        cb.riftCorrosionTurns--;
+        state.player.hp = Math.max(1, state.player.hp - 6);
+        cLog('🟣 [균열 침식] 붉은 기운이 살을 파고든다 (-6 HP)');
+      }
+
+      if (cb.suppressTelegraph) {
+        cb.suppressTelegraph = false;
+        cb.suppressCounter = 0;
+        const seraNullify = !cb.seraSuppressBlockUsed && state.companions.includes('NPC_CLERIC') && isAwakened('NPC_CLERIC') && !(cb.silencedAllies.NPC_CLERIC > 0);
+        if (cb.wardNullifyReady || seraNullify) {
+          if (seraNullify && !cb.wardNullifyReady) cb.seraSuppressBlockUsed = true;
+          cb.wardNullifyReady = false;
+          cLog(seraNullify
+            ? '✨ [각성 세라의 성광] 바르가스의 [전장 제압]을 1회 무효화했다!'
+            : '🛡️ [수호 방어] 바르가스의 [전장 제압]을 튕겨냈다!');
+        } else {
+          const candidates = state.companions.filter(cid => !(cb.silencedAllies[cid] > 0));
+          if (candidates.length > 0) {
+            const victim = pickRandom(candidates);
+            cb.silencedAllies[victim] = 2;
+            cLog(`🔇 [전장 제압!] ${COMPANIONS[victim].short} 2턴 침묵 봉인 + 균열 침식!`);
+          } else {
+            cLog('🔇 [전장 제압!] 균열 침식 발동 (매 턴 -6 HP)!');
+          }
+          cb.riftCorrosionTurns = 3;
+        }
+      }
+
+      // 1. Stun check
+      if (e.stunTurns > 0) {
+        e.stunTurns--;
+        cLog(`💫 [${e.name}] 기절 상태로 행동 불가!`);
+        render();
+        setTimeout(onDone, 500);
+        return;
+      }
+
+      // 2. Sorcerer Silence status (skip enemy turn!)
+      if (e.silenceTurns > 0) {
+        e.silenceTurns--;
+        if (e.kind === 'BOSS') e.silenceImmuneTurns = 2;
+        state.floatingDmg = { text: '🔇 침묵!', color: '#c084fc' };
+        cLog(`🔇 [${e.name}] 침묵 상태! 행동 불가 (턴 넘김)`);
+        render();
+        setTimeout(() => { state.floatingDmg = null; onDone(); }, 750);
+        return;
+      }
+
+      // 3. Sorcerer Confusion status (roll 1d20; < 10 deals base self-damage & ends turn!)
+      if (e.confuseTurns > 0) {
+        e.confuseTurns--;
+        const cRoll = rollDie(20, 0);
+        const selfHit = cRoll < 10;
+        animateDice(
+          '1d20',
+          [cRoll],
+          selfHit ? `🌀 혼란 자해! (${cRoll} < 10)` : `혼란 극복 (${cRoll} ≥ 10)`,
+          false,
+          true,
+          false,
+          () => {
+            setTimeout(() => {
+              if (selfHit) {
+                const selfDmg = Math.max(5, Math.round(e.w * 1.1));
+                applyDamageToEnemy(selfDmg, 'BOSS');
+                state.shakeTarget = 'enemy';
+                state.floatingDmg = { text: `-${selfDmg} 자해!`, color: '#c084fc' };
+                cLog(`🌀 [${e.name}] 혼란 판정 d20=${cRoll} (<10) → 스스로에게 -${selfDmg} 자해 피해! (턴 종료)`);
+                if (checkMidCombatPopupTrigger(false)) { state.combatBusy = false; render(); return; }
+                if (e.hp <= 0) { handleCombatWin(); state.combatBusy = false; render(); return; }
+                render();
+                setTimeout(() => { state.floatingDmg = null; onDone(); }, 800);
+              } else {
+                cLog(`🌀 [${e.name}] 혼란 판정 d20=${cRoll} (≥10) → 혼란을 뚫고 공격한다!`);
+                executeNormalEnemyAttack();
+              }
+            }, 450);
+          },
+          { ownerLabel: `🌀 ${e.name} 혼란 판정 (10 미만 자해)`, fumble: selfHit }
+        );
+        return;
+      }
+
+      executeNormalEnemyAttack();
     }, 450);
   }
 
@@ -3636,12 +3767,15 @@
     cb.victory = true;
     state.npcCutin = null;
     state.skillVfx = null;
+    const d = computeDerived(state.player);
     const goldGain = cb.enemy.kind === 'BOSS' ? 120 : cb.enemy.kind === 'ELITE' ? 45 : 24;
     state.player.gold += goldGain;
     let spMsg = '';
-    if (state.player.sp < state.player.maxSp) {
-      state.player.sp = Math.min(state.player.maxSp, state.player.sp + 1);
-      spMsg = ' · ⚡ 기력 +1';
+    const spGain = state.player.classId === 'SORCERER' ? 2 : 1;
+    if (state.player.sp < d.maxSp) {
+      const before = state.player.sp;
+      state.player.sp = Math.min(d.maxSp, state.player.sp + spGain);
+      spMsg = ` · ⚡ 기력 +${state.player.sp - before}`;
     }
     let lootMsg = '';
     if (cb.enemy.kind === 'ELITE' || Math.random() < 0.55) {
@@ -3679,6 +3813,12 @@
   // =========================================================================
   // 7. SHOP (Fixed Scroll + Popup Only on Sell/Buy), SKILL & INVENTORY
   // =========================================================================
+  function getShopRerollCost(sh, gold) {
+    const baseMin = 15 + sh.rerollCount * 10;
+    const pct = Math.min(50, (sh.rerollCount + 1) * 10);
+    return baseMin + Math.round(gold * (pct / 100));
+  }
+
   function openNodeShop(stayInNode = false) {
     const node = CHAPTER_NODES[state.nodeId];
     const isEpic = !!node?.isEpicShop;
@@ -3700,17 +3840,16 @@
             generateItem(state.player.level, Math.random() < 0.35 ? 'EPIC' : 'RARE', null)
           ],
       consumableStock: isEpic
-        ? ['ITEM_RED_HERB', 'ITEM_HOLY_WATER', 'ITEM_SMOKE_POWDER', 'ITEM_FIRE_OIL', 'ITEM_STUN_VIAL', 'ITEM_CRUSHER_WEDGE']
-        : ['ITEM_RED_HERB', 'ITEM_HOLY_WATER', 'ITEM_FIRE_OIL']
+        ? ['ITEM_RED_HERB', 'ITEM_SPIRIT_ELIXIR', 'ITEM_HOLY_WATER', 'ITEM_SMOKE_POWDER', 'ITEM_FIRE_OIL', 'ITEM_STUN_VIAL', 'ITEM_CRUSHER_WEDGE']
+        : ['ITEM_RED_HERB', 'ITEM_SPIRIT_ELIXIR', 'ITEM_HOLY_WATER', 'ITEM_FIRE_OIL']
     };
     render();
   }
 
   function rerollShop() {
     const sh = state.shop;
-    const pct = Math.min(50, (sh.rerollCount + 1) * 10);
-    const cost = Math.max(1, Math.round(state.player.gold * (pct / 100)));
-    if (state.player.gold < cost) { showToast('💰 골드가 부족합니다!', 'warn'); return; }
+    const cost = getShopRerollCost(sh, state.player.gold);
+    if (state.player.gold < cost) { showToast(`💰 골드가 부족합니다! (최소 비용 포함 ${cost}G 필요)`, 'warn'); return; }
     state.player.gold -= cost;
     sh.rerollCount++;
     sh.stock = sh.isEpic
@@ -3773,6 +3912,7 @@
     state.lastEquippedSlot = it.slot;
     const d = computeDerived(state.player);
     state.player.hp = Math.min(state.player.hp, d.maxHp);
+    state.player.sp = Math.min(state.player.sp, d.maxSp);
     render();
     showToast(`⚔️ [${it.name}] 장착 완료!`, 'ok');
   }
@@ -3886,9 +4026,9 @@
             <span style="display:inline-flex; align-items:center;">
               <b style="color:#e9d5ff;">⚡ 스킬 슬롯</b>
               <span class="sp-pips" title="기력 (SP)">
-                ${Array.from({ length: state.player.maxSp }, (_, i) => `<span class="sp-pip ${i < state.player.sp ? 'filled' : ''}"></span>`).join('')}
+                ${Array.from({ length: d.maxSp }, (_, i) => `<span class="sp-pip ${i < state.player.sp ? 'filled' : ''}"></span>`).join('')}
               </span>
-              <span class="mono" style="margin-left:4px; color:#7dd3fc; font-weight:800;">기력 ${state.player.sp}/${state.player.maxSp}</span>
+              <span class="mono" style="margin-left:4px; color:#7dd3fc; font-weight:800;">기력 ${state.player.sp}/${d.maxSp}</span>
             </span>
             <span style="color:${inCombat ? '#e9d5ff' : '#94a3b8'}; font-weight:${inCombat ? '700' : '400'};">
               ${inCombat ? '탭: 스킬 행동 (-1기력·1턴)' : '슬롯 탭: 스킬 교체'}
@@ -4013,8 +4153,7 @@
   function renderMidStage(d, cls) {
     if (state.sceneMode === 'SHOP') {
       const sh = state.shop;
-      const nextPct = Math.min(50, (sh.rerollCount + 1) * 10);
-      const rCost = Math.max(1, Math.round(state.player.gold * (nextPct / 100)));
+      const rCost = getShopRerollCost(sh, state.player.gold);
       const conPrice = Math.max(5, Math.round(22 * (1 - d.shopDiscountPct / 100)));
       return `
         <div class="bg3-dialogue-card">
@@ -4092,10 +4231,15 @@
               <span class="badge" style="background:${e.kind==='BOSS'?'#7f1d1d':'#334155'}; color:#fff;">${e.isFinalBoss ? `☠️ 보스 P${cb.bossPhase}` : e.isClash ? '⚡ 격돌' : '⚔️ 전투'} · T${cb.turn}</span>
               <span style="font-size:13.5px; font-weight:900; color:#fca5a5;">${e.name}</span>
               ${e.shield > 0 ? `<span class="badge mono" style="background:#0c4a6e; border:1px solid #38bdf8; color:#bae6fd;">🛡️${e.shield}</span>` : ''}
+              ${e.silenceTurns > 0 ? `<span class="badge" style="background:#4c1d95; border:1px solid #c084fc; color:#f3e8ff;">🔇침묵</span>` : ''}
+              ${e.confuseTurns > 0 ? `<span class="badge" style="background:#581c87; border:1px solid #e879f9; color:#fae8ff;">🌀혼란(${e.confuseTurns})</span>` : ''}
+              ${e.stunTurns > 0 ? `<span class="badge" style="background:#713f12; border:1px solid #facc15; color:#fef08a;">💫기절</span>` : ''}
+              ${e.burnTurns > 0 ? `<span class="badge" style="background:#7c2d12; border:1px solid #fb923c; color:#ffedd5;">🔥화상(${e.burnTurns})</span>` : ''}
+              ${e.poisonTurns > 0 ? `<span class="badge" style="background:#064e3b; border:1px solid #34d399; color:#d1fae5;">☠️맹독(${e.poisonTurns})</span>` : ''}
             </div>
             <div class="dq-enemy-hp"><div style="height:100%; width:${ePct}%; background:#ef4444; transition:width 0.25s;"></div></div>
             <div class="mono" style="font-size:10px; color:#cbd5e1;">
-              HP ${e.hp}/${e.maxHp} · 다이스 ${e.dice}+${e.w} · 방어 ${e.def}${e.minDef ? `(하한${e.minDef})` : ''} · 회피 ${cb.exposeAll?0:e.eva}%
+              HP ${e.hp}/${e.maxHp} · 다이스 ${e.dice}+${e.w} · 방어 ${e.def} · 회피 ${cb.exposeAll?0:e.eva}%
             </div>
 
             ${e.crystalHp > 0 ? `
@@ -4292,18 +4436,18 @@
 
     if (state.sceneMode === 'COMBAT') {
       const cb = state.combat;
-      if (cb.activePopup === 'LOREN_POP') return `<button onclick="resolveMidCombatPopup('TALK')" class="btn btn-special-origin center">검을 거두고 로렌과 대화를 나눈다 →</button>`;
+      if (cb.activePopup === 'LOREN_POP') return `<button onclick="resolveMidCombatPopup('TALK')" class="btn btn-special-green center">검을 거두고 로렌과 대화를 나눈다 →</button>`;
       if (cb.activePopup === 'LIA_POP') {
         return `
-          <button onclick="resolveMidCombatPopup('TALK')" class="btn btn-special-origin center">전투를 멈추고 리아와 대화를 나눈다 →</button>
+          <button onclick="resolveMidCombatPopup('TALK')" class="btn btn-special-green center">전투를 멈추고 리아와 대화를 나눈다 →</button>
           <button onclick="resolveMidCombatPopup('FIGHT')" class="btn btn-red center">대답 대신 전투를 계속한다</button>
         `;
       }
-      if (cb.activePopup === 'VEX_POP') return `<button onclick="resolveMidCombatPopup('TALK')" class="btn btn-special-origin center">무기를 내리고 벡스와 협상한다 →</button>`;
+      if (cb.activePopup === 'VEX_POP') return `<button onclick="resolveMidCombatPopup('TALK')" class="btn btn-special-green center">무기를 내리고 벡스와 협상한다 →</button>`;
       if (cb.activePopup === 'VARGAS_P2') {
         const hasHoly = state.player.consumables.includes('ITEM_HOLY_WATER');
         return `
-          ${hasHoly ? `<button onclick="resolveMidCombatPopup('HOLY_WATER')" class="btn btn-special-item">✦ 폭주하는 붉은 균열석을 향해 정화의 물결을 뿌린다.</button>` : ''}
+          ${hasHoly ? `<button onclick="resolveMidCombatPopup('HOLY_WATER')" class="btn btn-special-green">✦ 폭주하는 붉은 균열석을 향해 정화의 물결을 뿌린다.</button>` : ''}
           <button onclick="resolveMidCombatPopup('ENRAGE')" class="btn btn-red">검붉은 보호막과 3d4 대검을 정면에서 맞받아친다.</button>
         `;
       }
@@ -4364,10 +4508,11 @@
     const beat = CHAPTER_NODES[state.nodeId].beats[state.beatId];
     const buttons = [];
 
+    // All special choices (Item / Skill / Origin / Flag / Ally) = Green (.btn-special-green)
     if (beat.itemChoices) {
       for (const [itemId, ic] of Object.entries(beat.itemChoices)) {
         if (state.player.consumables.includes(itemId)) {
-          buttons.push(`<button onclick="selectDialogueChoice('${itemId}', 'ITEM')" class="btn btn-special-item">✦ ${ic.label}</button>`);
+          buttons.push(`<button onclick="selectDialogueChoice('${itemId}', 'ITEM')" class="btn btn-special-green">✦ ${ic.label}</button>`);
         }
       }
     }
@@ -4377,11 +4522,14 @@
         const sid = findEquippedSkillByTag(tag);
         if (sid) {
           const hasSp = state.player.sp > 0;
-          buttons.push(`<button onclick="selectDialogueChoice('${tag}', 'SKILL_TAG')" ${!hasSp ? 'disabled' : ''} class="btn btn-special-skill">⚡ ${stObj.label}${!hasSp ? ' (기력 부족)' : ''}</button>`);
+          buttons.push(`<button onclick="selectDialogueChoice('${tag}', 'SKILL_TAG')" ${!hasSp ? 'disabled' : ''} class="btn btn-special-green">⚡ ${stObj.label}${!hasSp ? ' (기력 부족)' : ''}</button>`);
         }
       }
     }
 
+    // Collect visible normal choices first so we can highlight the best stat check in Gold Box (.btn-best-stat)
+    const maxPlayerStat = Math.max(d.STR, d.AGI, d.WIS, d.INT, d.CHA);
+    const visibleChoices = [];
     (beat.choices || []).forEach((ch, idx) => {
       if (ch.reqOrigin && state.player.originId !== ch.reqOrigin) return;
       if (ch.reqFlag && !state.flags[ch.reqFlag]) return;
@@ -4393,23 +4541,43 @@
       if (ch.reqNoCompanions && state.companions.length > 0) return;
       if (ch.reqItem && !state.player.consumables.includes(ch.reqItem)) return;
       if (ch.reqGold && state.player.gold < ch.reqGold) return;
+      if (ch.reqSkillTag && !findEquippedSkillByTag(ch.reqSkillTag)) return;
 
+      const isSpecial = !!(ch.reqOrigin || ch.reqFlag || ch.reqCompanion || ch.reqItem || ch.reqSkillTag || ch.specialStyle);
+      visibleChoices.push({ ch, idx, isSpecial });
+    });
+
+    const regularCheckVals = visibleChoices
+      .filter(v => !v.isSpecial && v.ch.check)
+      .map(v => d[v.ch.check.stat] || 0);
+    const maxOfferedVal = regularCheckVals.length > 0 ? Math.max(...regularCheckVals) : -1;
+    const minOfferedVal = regularCheckVals.length > 0 ? Math.min(...regularCheckVals) : -1;
+
+    visibleChoices.forEach(({ ch, idx, isSpecial }) => {
       let disabled = state.isRollingDice;
       let suffix = '';
-      if (ch.reqSkillTag) {
-        if (!findEquippedSkillByTag(ch.reqSkillTag)) return;
-        if (state.player.sp <= 0) { disabled = true; suffix = ' (기력 부족)'; }
+      if (ch.reqSkillTag && state.player.sp <= 0) {
+        disabled = true;
+        suffix = ' (기력 부족)';
       }
 
-      const isSpecialOriginOrFlag = !!(ch.reqOrigin || ch.reqFlag);
       let clsStyle = 'btn-dark';
       let prefix = '';
-      if (ch.advanceTo) clsStyle = 'btn-amber';
-      else if (ch.specialStyle === 'ITEM') { clsStyle = 'btn-special-item'; prefix = '✦ '; }
-      else if (ch.specialStyle === 'SKILL') { clsStyle = 'btn-special-skill'; prefix = '⚡ '; }
-      else if (ch.specialStyle === 'ALLY') { clsStyle = 'btn-special-ally'; prefix = '🤝 '; }
-      else if (ch.specialStyle === 'ORIGIN' || isSpecialOriginOrFlag) { clsStyle = 'btn-special-origin'; prefix = '✦ '; }
-      else if (ch.check) clsStyle = 'btn-check';
+      if (ch.advanceTo) {
+        clsStyle = 'btn-amber';
+      } else if (isSpecial) {
+        clsStyle = 'btn-special-green';
+        prefix = ch.reqSkillTag || ch.specialStyle === 'SKILL' ? '⚡ ' : (ch.reqCompanion || ch.specialStyle === 'ALLY') ? '🤝 ' : '✦ ';
+      } else if (ch.check) {
+        const statVal = d[ch.check.stat] || 0;
+        const isBestStat = (statVal === maxPlayerStat) || (regularCheckVals.length >= 2 && statVal === maxOfferedVal && maxOfferedVal > minOfferedVal);
+        if (isBestStat) {
+          clsStyle = 'btn-best-stat';
+          prefix = '★ ';
+        } else {
+          clsStyle = 'btn-check';
+        }
+      }
 
       buttons.push(`<button onclick="selectDialogueChoice(${idx}, 'NORMAL')" ${disabled ? 'disabled' : ''} class="btn ${clsStyle}">${prefix}${ch.label}${suffix}</button>`);
     });
@@ -4476,7 +4644,7 @@
             ${state.player.consumables.length === 0 ? `<div style="font-size:12px; color:#64748b; text-align:center; padding:14px;">보유한 물품이 없습니다.</div>` :
               state.player.consumables.map(cid => {
                 const c = CONSUMABLES[cid];
-                const canUseNow = (cid === 'ITEM_RED_HERB' && (!inCombat || itemsLeft > 0)) || (inCombat && c.combatUsable && itemsLeft > 0);
+                const canUseNow = ((cid === 'ITEM_RED_HERB' || cid === 'ITEM_SPIRIT_ELIXIR') && (!inCombat || itemsLeft > 0)) || (inCombat && c.combatUsable && itemsLeft > 0);
                 return `
                   <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; background:#0b0e14; border:1px solid #262f3f; padding:7px 9px; border-radius:7px;">
                     <div>
