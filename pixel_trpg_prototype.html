@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>다이스 크로니클 v4.0 — 제1장: 부러진 맹세와 잿빛 성채</title>
+  <title>다이스 크로니클 v4.1 — 제1장: 부러진 맹세와 잿빛 성채</title>
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
@@ -21,6 +21,19 @@
       display: flex; flex-direction: column; position: relative; overflow: hidden;
     }
 
+    /* 토스트 안내 배너 */
+    .toast-banner {
+      position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
+      z-index: 90; width: calc(100% - 24px); max-width: 440px;
+      padding: 8px 12px; border-radius: 9px; font-size: 12px; font-weight: 800;
+      text-align: center; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.75);
+      pointer-events: none; animation: toastPop 0.25s ease-out;
+      border: 1.5px solid #34d399; background: rgba(6, 78, 59, 0.96); color: #ecfdf5;
+    }
+    .toast-banner.warn { border-color: #f87171; background: rgba(127, 29, 29, 0.96); color: #fef2f2; }
+    .toast-banner.info { border-color: #38bdf8; background: rgba(12, 74, 110, 0.96); color: #e0f2fe; }
+    .toast-banner.gold { border-color: #fbbf24; background: rgba(120, 53, 15, 0.96); color: #fef3c7; }
+
     /* 1. 상단 스테이터스 영역 */
     .top-bar {
       background: #141923; border-bottom: 1.5px solid #334155;
@@ -35,7 +48,8 @@
       background: #1e293b; border: 1px solid #475569; color: #e2e8f0;
       border-radius: 5px; padding: 3px 7px; font-size: 11px; font-weight: 700; cursor: pointer;
     }
-    .btn-mini:active { transform: scale(0.96); }
+    .btn-mini:active:not(:disabled) { transform: scale(0.96); }
+    .btn-mini:disabled { opacity: 0.38; cursor: not-allowed; }
 
     .hp-bar-wrap {
       display: flex; align-items: center; gap: 6px;
@@ -91,9 +105,24 @@
     .outcome-ok { background: #064e3b; border-color: #34d399; color: #ecfdf5; }
     .outcome-fail { background: #450a0a; border-color: #f87171; color: #fef2f2; }
 
+    /* 상점 구매 피드백 배너 */
+    .shop-notice {
+      border-radius: 7px; padding: 7px 10px; font-size: 11.5px; font-weight: 800;
+      border: 1px solid #34d399; background: rgba(6, 78, 59, 0.72); color: #a7f3d0;
+      animation: shopFlash 0.45s ease-out;
+    }
+    .shop-notice.warn {
+      border-color: #f87171; background: rgba(127, 29, 29, 0.72); color: #fecaca;
+    }
+    .shop-card-purchased {
+      animation: shopFlash 0.45s ease-out;
+      border-color: #34d399 !important;
+      background: rgba(6, 78, 59, 0.45) !important;
+    }
+
     /* DQ 스타일 전투 아레나 */
     .dq-arena {
-      flex: 1; min-height: 175px; display: flex; flex-direction: column;
+      flex: 1; min-height: 180px; display: flex; flex-direction: column;
       align-items: center; justify-content: space-between; position: relative;
       border: 1px solid #2e3748; border-radius: 10px; padding: 8px 10px;
       background:
@@ -102,18 +131,43 @@
     }
     .dq-enemy-header { width: 100%; text-align: center; }
     .dq-enemy-hp { width: 78%; max-width: 220px; height: 9px; margin: 4px auto 2px; background: #0f172a; border: 1px solid #64748b; border-radius: 4px; overflow: hidden; }
-    .dq-player-footer { width: 100%; text-align: center; border-top: 1px solid rgba(71, 85, 105, 0.5); padding-top: 5px; }
+    .dq-player-footer { width: 100%; text-align: center; border-top: 1px solid rgba(71, 85, 105, 0.5); padding-top: 5px; position: relative; }
     .dq-player-hp { width: 78%; max-width: 220px; height: 8px; margin: 3px auto 2px; background: #0f172a; border: 1px solid #10b981; border-radius: 4px; overflow: hidden; }
-    .dq-sprite-wrap { position: relative; display: flex; align-items: center; justify-content: center; margin: auto 0; min-height: 82px; }
+    .dq-sprite-wrap { position: relative; display: flex; align-items: center; justify-content: center; margin: auto 0; min-height: 78px; }
     .dq-ally-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; width: 100%; }
     .dq-ally-pip {
       display: inline-flex; align-items: center; gap: 3px;
       background: rgba(15, 23, 42, 0.9); border: 1px solid #f59e0b; border-radius: 5px; padding: 2px 6px; font-size: 10px; color: #fcd34d;
+      transition: transform 0.2s, box-shadow 0.2s;
     }
+    .dq-ally-pip.acting {
+      border-color: #38bdf8; background: #0c4a6e; color: #ffffff;
+      transform: scale(1.12); box-shadow: 0 0 12px rgba(56, 189, 248, 0.75);
+    }
+
+    /* NPC 전투 지원 컷인 대화창 */
+    .npc-cutin-card {
+      width: 100%; background: rgba(10, 15, 26, 0.97);
+      border: 2px solid #fbbf24; border-radius: 10px; padding: 8px 10px;
+      display: flex; align-items: center; gap: 10px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.75), 0 0 14px rgba(251, 191, 36, 0.28);
+      animation: cutinSlideIn 0.28s ease-out;
+    }
+    .npc-cutin-portrait {
+      width: 54px; height: 54px; border-radius: 9px; flex-shrink: 0;
+      background: radial-gradient(circle, rgba(251, 191, 36, 0.22), #151c2c);
+      border: 2px solid #fbbf24; display: flex; align-items: center; justify-content: center;
+    }
+    .npc-cutin-effect {
+      display: inline-block; margin-top: 3px; padding: 2px 7px; border-radius: 5px;
+      font-size: 11px; font-weight: 800; background: rgba(251, 191, 36, 0.16); color: #fde68a;
+      border: 1px solid rgba(251, 191, 36, 0.45);
+    }
+
     .dq-textbox {
       background: #090c12; border: 2px solid #cbd5e1;
       border-radius: 8px; padding: 6px 9px; font-size: 11.5px; line-height: 1.4;
-      min-height: 58px; max-height: 76px; overflow-y: auto; flex-shrink: 0;
+      min-height: 52px; max-height: 70px; overflow-y: auto; flex-shrink: 0;
     }
 
     .dice-strip {
@@ -128,38 +182,72 @@
     .action-panel {
       background: #131823; border-top: 1.5px solid #334155;
       padding: 7px 10px; flex-shrink: 0; display: flex; flex-direction: column; gap: 5px;
-      max-height: 40dvh; overflow-y: auto;
+      max-height: 35dvh; overflow-y: auto;
     }
     .btn {
-      width: 100%; min-height: 40px; border-radius: 8px; border: 1px solid transparent;
+      width: 100%; min-height: 38px; border-radius: 8px; border: 1px solid transparent;
       font-family: inherit; font-size: 12.5px; font-weight: 800; color: #fff;
       cursor: pointer; display: flex; flex-direction: column; align-items: flex-start; justify-content: center;
-      padding: 6px 10px; line-height: 1.3; text-align: left; transition: transform 0.08s;
+      padding: 6px 10px; line-height: 1.32; text-align: left; transition: transform 0.08s;
     }
     .btn.center { align-items: center; text-align: center; }
     .btn:active:not(:disabled) { transform: scale(0.98); }
     .btn:disabled { opacity: 0.42; cursor: not-allowed; }
-    .btn-amber { background: #b45309; border-color: #fbbf24; }
-    .btn-red { background: #b91c1c; border-color: #fca5a5; }
-    .btn-green { background: #047857; border-color: #6ee7b7; }
-    .btn-sky { background: #0369a1; border-color: #7dd3fc; }
-    .btn-purple { background: #6d28d9; border-color: #c4b5fd; }
+    .btn-amber { background: #9a4708; border-color: #fbbf24; color: #fffbeb; }
+    .btn-red { background: #b91c1c; border-color: #fca5a5; color: #fff; }
+    .btn-green { background: #047857; border-color: #6ee7b7; color: #ecfdf5; }
+    .btn-sky { background: #0369a1; border-color: #7dd3fc; color: #f0f9ff; }
     .btn-dark { background: #1e293b; border-color: #475569; color: #e2e8f0; font-weight: 700; min-height: 36px; font-size: 12px; }
+
+    /* 특수 선택지 텍스트 색상 구분 */
+    .btn-special-item {
+      background: #082721; border-color: #10b981; color: #6ee7b7; font-weight: 800;
+    }
+    .btn-special-skill {
+      background: #22103a; border-color: #a855f7; color: #e9d5ff; font-weight: 800;
+    }
+    .btn-special-origin {
+      background: #2b1a07; border-color: #f59e0b; color: #fde68a; font-weight: 800;
+    }
+    .btn-check {
+      background: #172438; border-color: #38bdf8; color: #bae6fd; font-weight: 800;
+    }
+
     .btn-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
     .btn-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
-    .skill-btn {
-      min-height: 40px; border-radius: 7px; padding: 4px 6px; text-align: center;
-      border: 1px solid rgba(245, 158, 11, 0.55); background: rgba(120, 53, 15, 0.55);
-      color: #fff; cursor: pointer; display: flex; flex-direction: column; justify-content: center;
-    }
-    .skill-btn:disabled { border-color: #334155; background: #161b26; opacity: 0.4; cursor: not-allowed; }
 
-    /* 4. 최하단 고정 장비 바 (무기 / 투구 / 갑옷 / 장신구) */
+    /* 4. 최하단 고정 도크: 스킬 슬롯 바 + 장비 4슬롯 바 */
     .gear-bar {
       background: #0b0e15; border-top: 1.5px solid #2e3748;
-      padding: 5px 10px 7px; flex-shrink: 0; display: flex; flex-direction: column; gap: 4px;
+      padding: 5px 10px 7px; flex-shrink: 0; display: flex; flex-direction: column; gap: 5px;
     }
+    .dock-section { display: flex; flex-direction: column; gap: 3px; }
     .gear-header { display: flex; align-items: center; justify-content: space-between; font-size: 10px; color: #94a3b8; }
+    .sp-pips { display: inline-flex; align-items: center; gap: 3px; margin-left: 4px; }
+    .sp-pip {
+      width: 8px; height: 8px; border-radius: 50%; display: inline-block;
+      border: 1px solid #38bdf8; background: #0f172a;
+    }
+    .sp-pip.filled { background: #38bdf8; box-shadow: 0 0 6px rgba(56, 189, 248, 0.85); }
+
+    .skill-dock-grid { display: grid; gap: 5px; }
+    .skill-slot {
+      background: #161326; border: 1px solid #5b21b6; border-radius: 6px;
+      padding: 4px 5px; cursor: pointer; min-width: 0; text-align: left;
+      color: #e9d5ff; font-family: inherit; transition: transform 0.08s, border-color 0.15s;
+    }
+    .skill-slot:active:not(:disabled) { transform: scale(0.97); }
+    .skill-slot.combat-ready {
+      background: linear-gradient(180deg, #2d184f 0%, #1d1035 100%);
+      border-color: #c084fc; box-shadow: 0 0 8px rgba(168, 85, 247, 0.25);
+    }
+    .skill-slot.empty {
+      background: #10141f; border: 1px dashed #334155; color: #64748b;
+    }
+    .skill-slot:disabled { opacity: 0.38; cursor: not-allowed; }
+    .skill-slot-top { display: flex; justify-content: space-between; align-items: center; font-size: 9px; color: #c4b5fd; }
+    .skill-slot-name { font-size: 10px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+
     .gear-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
     .gear-slot {
       background: #141924; border: 1px solid #334155; border-radius: 6px;
@@ -194,6 +282,18 @@
       0% { opacity: 1; transform: translate(-50%, 0) scale(1.1); }
       100% { opacity: 0; transform: translate(-50%, -32px) scale(0.95); }
     }
+    @keyframes toastPop {
+      0% { opacity: 0; transform: translate(-50%, -12px) scale(0.95); }
+      100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+    }
+    @keyframes shopFlash {
+      0% { transform: scale(0.98); filter: brightness(1.35); }
+      100% { transform: scale(1); filter: brightness(1); }
+    }
+    @keyframes cutinSlideIn {
+      0% { opacity: 0; transform: translateX(-18px) scale(0.96); }
+      100% { opacity: 1; transform: translateX(0) scale(1); }
+    }
     .anim-bob { animation: idleBob 1.35s ease-in-out infinite; }
     .anim-shake { animation: shakeHit 0.34s ease-out 1; }
     .anim-spin { animation: diceSpin 0.12s linear infinite; }
@@ -218,99 +318,135 @@
   <div id="phoneFrame"></div>
   <script>
   // =========================================================================
-  // 1. MASTER DATA v4.0 (Classless -> 4 Classes, Skill Deck, Helmet 4-Slot, Lv.12)
+  // 1. MASTER DATA v4.1 (SP Energy, Immersion Polish, Dialogue Recruitment, Ally Combat)
   // =========================================================================
   const MAX_BAG = 8;
   const GLOBAL_MAX_LEVEL = 12;
+  const BASE_MAX_SP = 3;
   const EQUIP_SLOTS = ['WEAPON', 'HELMET', 'ARMOR', 'ACCESSORY'];
-  const SLOT_LABELS = { WEAPON: '무기', HELMET: '투구(큰눈↑)', ARMOR: '갑옷', ACCESSORY: '장신구(적운↓)' };
+  const SLOT_LABELS = { WEAPON: '무기', HELMET: '투구', ARMOR: '갑옷', ACCESSORY: '장신구' };
   const STAT_LABELS = { STR: '힘', AGI: '민첩', WIS: '지혜', INT: '지능', CHA: '매력' };
   const WEAPON_DICE_BY_RARITY = { COMMON: '1d6', RARE: '2d4', EPIC: '3d4', LEGENDARY: '3d6' };
 
   const ORIGINS = {
-    ORIGIN_EXILED_OATHBEARER: { id: 'ORIGIN_EXILED_OATHBEARER', name: '추방된 옛 서약단원', tag: '옛 서약단원', desc: '단장 곁에서 맹세를 나눴던 정규 단원. 옛 동료 설득에 유리합니다.', startItem: 'ITEM_HOLY_WATER' },
-    ORIGIN_MERCENARY_TACTICIAN: { id: 'ORIGIN_MERCENARY_TACTICIAN', name: '전장의 자유 용병', tag: '자유 용병', desc: '실리와 전술에 능한 베테랑. 흥정·심문·매복 간파에 유리합니다.', startItem: 'ITEM_SMOKE_POWDER' },
-    ORIGIN_RIFT_SURVIVOR: { id: 'ORIGIN_RIFT_SURVIVOR', name: '균열 참사의 생존자', tag: '균열 생존자', desc: '붉은 파동에서 살아남은 자. 위압과 비전 직감·돌파에 유리합니다.', startItem: 'ITEM_CRUSHER_WEDGE' }
+    ORIGIN_EXILED_OATHBEARER: { id: 'ORIGIN_EXILED_OATHBEARER', name: '추방된 옛 서약단원', tag: '옛 서약단원', desc: '단장 곁에서 맹세를 나눴던 옛 단원. 옛 동료와의 대화에 유리합니다.', startItem: 'ITEM_HOLY_WATER' },
+    ORIGIN_MERCENARY_TACTICIAN: { id: 'ORIGIN_MERCENARY_TACTICIAN', name: '전장의 자유 용병', tag: '자유 용병', desc: '실리와 전술에 능한 베테랑. 흥정과 상황 판단에 유리합니다.', startItem: 'ITEM_SMOKE_POWDER' },
+    ORIGIN_RIFT_SURVIVOR: { id: 'ORIGIN_RIFT_SURVIVOR', name: '균열 참사의 생존자', tag: '균열 생존자', desc: '붉은 파동에서 살아남은 자. 위압과 돌파에 유리합니다.', startItem: 'ITEM_CRUSHER_WEDGE' }
   };
 
   const CLASSES = {
     NONE: {
-      id: 'NONE', name: '자유 서약자 (무직)', spriteKey: 'hero_freelancer', bonusSlots: 0,
-      passive: { name: '잠재된 가능성', desc: '납골당 성소(Lv.3)에서 4대 클래스로 전직할 수 있습니다.' }
+      id: 'NONE', name: '귀환자', spriteKey: 'hero_freelancer', bonusSlots: 0,
+      passive: null
     },
     WARRIOR: {
       id: 'WARRIOR', name: '전사', spriteKey: 'hero_warrior', bonusSlots: 0, recStat: 'STR',
-      passive: { name: '연격의 기세', desc: '크리티컬 또는 다이스 합이 짝수일 때 보조 연격(1d4+힘 절반) 자동 추가타!' },
+      passive: { name: '연격의 기세', desc: '크리티컬 또는 다이스 합이 짝수일 때 보조 연격(1d4+힘 절반) 추가타' },
       grantSkills: ['WARRIOR_BATTLE_CRY', 'WARRIOR_SHATTER_BLOW']
     },
     ROGUE: {
       id: 'ROGUE', name: '도적', spriteKey: 'hero_rogue', bonusSlots: 0, recStat: 'AGI',
-      passive: { name: '암습 & 그림자 망토', desc: '홀수 눈금당 방어무시 +3 피해 / 전투 첫 피격 100% 회피 & 다음 공격 확정 크리!' },
+      passive: { name: '암습 & 그림자 망토', desc: '홀수 눈금당 방어무시 +3 피해 · 첫 피격 100% 회피 & 다음 공격 크리티컬' },
       grantSkills: ['ROGUE_SHADOW_STEP', 'ROGUE_VENOM_BLADE']
     },
     BARD: {
       id: 'BARD', name: '바드', spriteKey: 'hero_bard', bonusSlots: 0, recStat: 'CHA',
-      passive: { name: '전장의 서사시', desc: '대화 다이스 상시 +1 & 영감 상한 4개 / 더블·트리플 시 회복 & 동료 지원 1.5배!' },
+      passive: { name: '전장의 서사시', desc: '대화 판정 +1 · 영감 상한 4개 · 더블/트리플 시 회복 & 동료 지원 강화' },
       grantSkills: ['BARD_SIREN_CHORD', 'BARD_HEROIC_ANTHEM']
     },
     SORCERER: {
       id: 'SORCERER', name: '소서러', spriteKey: 'hero_sorcerer', bonusSlots: 2, recStat: 'INT',
-      passive: { name: '더블 캐스팅 & 확장 기억', desc: '스킬 슬롯 +2칸 추가 / 공격·제어 스킬 사용 시 2회 연속 발동(2타 60%)!' },
+      passive: { name: '더블 캐스팅 & 확장 기억', desc: '스킬 슬롯 +2칸 · 공격/제어 스킬 2회 연속 발동(2타 60%)' },
       grantSkills: ['SORCERER_ARCANE_BARRAGE', 'SORCERER_FATE_WARP']
     }
   };
 
   const SKILLS = {
-    // Common Skills (Learnable by anyone via story events!)
     COMMON_HEAVY_STRIKE: { id: 'COMMON_HEAVY_STRIKE', name: '강타 돌파', tag: 'FORCE', tagName: '파괴', kind: '공용', desc: '적 방어 2턴 -3 & 1d4 피해' },
     COMMON_FIRST_AID: { id: 'COMMON_FIRST_AID', name: '응급 지혈', tag: 'WARD', tagName: '수호', kind: '공용', desc: 'HP 22% 즉시 회복 & 디버프 정화' },
     COMMON_SAND_TOSS: { id: 'COMMON_SAND_TOSS', name: '모래 뿌리기', tag: 'TRICK', tagName: '기교', kind: '공용', desc: '이번 턴 회피율 +35% 상승' },
     COMMON_WAR_SHOUT: { id: 'COMMON_WAR_SHOUT', name: '전장의 기합', tag: 'ROAR', tagName: '위압', kind: '공용', desc: '다음 공격 가중치 +4 증가' },
     COMMON_WEAK_SIGHT: { id: 'COMMON_WEAK_SIGHT', name: '약점 통찰', tag: 'MIND', tagName: '정신', kind: '공용', desc: '다음 공격 적 방어 50% 무시' },
-    COMMON_FIRE_TOSS: { id: 'COMMON_FIRE_TOSS', name: '화염 투척술', tag: 'FORCE', tagName: '파괴', kind: '공용', desc: '1d6 화염 피해 + 2턴 화상(3)' },
-    // Class Skills
-    WARRIOR_BATTLE_CRY: { id: 'WARRIOR_BATTLE_CRY', name: '전투의 함성', tag: 'ROAR', tagName: '위압', kind: '전사', desc: '다음 공격 피해 2배 (피격+15%)' },
+    COMMON_FIRE_TOSS: { id: 'COMMON_FIRE_TOSS', name: '화염 투척술', tag: 'FORCE', tagName: '파괴', kind: '공용', desc: '1d6 화염 피해 + 2턴 화상' },
+    WARRIOR_BATTLE_CRY: { id: 'WARRIOR_BATTLE_CRY', name: '전투의 함성', tag: 'ROAR', tagName: '위압', kind: '전사', desc: '다음 공격 피해 2배' },
     WARRIOR_SHATTER_BLOW: { id: 'WARRIOR_SHATTER_BLOW', name: '분쇄 일격', tag: 'FORCE', tagName: '파괴', kind: '전사', desc: '적 방어 3턴 50% 파괴 + 1d6 피해' },
     WARRIOR_IRON_WILL: { id: 'WARRIOR_IRON_WILL', name: '강철의 의지', tag: 'WARD', tagName: '수호', kind: '전사', desc: '2턴 피해 -50% & 펌블 무시' },
-    ROGUE_SHADOW_STEP: { id: 'ROGUE_SHADOW_STEP', name: '그림자 밟기', tag: 'TRICK', tagName: '기교', kind: '도적', desc: '확정 회피 + 다음 공격 크리티컬!' },
-    ROGUE_VENOM_BLADE: { id: 'ROGUE_VENOM_BLADE', name: '맹독 칼날', tag: 'TRICK', tagName: '기교', kind: '도적', desc: '1d4 피해 + 3턴 맹독(매턴 4)' },
+    ROGUE_SHADOW_STEP: { id: 'ROGUE_SHADOW_STEP', name: '그림자 밟기', tag: 'TRICK', tagName: '기교', kind: '도적', desc: '확정 회피 + 다음 공격 크리티컬' },
+    ROGUE_VENOM_BLADE: { id: 'ROGUE_VENOM_BLADE', name: '맹독 칼날', tag: 'TRICK', tagName: '기교', kind: '도적', desc: '1d4 피해 + 3턴 맹독' },
     ROGUE_EXPOSE: { id: 'ROGUE_EXPOSE', name: '급소 해부', tag: 'MIND', tagName: '정신', kind: '도적', desc: '적 회피 0% + 방어 40% 무시' },
-    BARD_SIREN_CHORD: { id: 'BARD_SIREN_CHORD', name: '매혹의 선율', tag: 'MIND', tagName: '정신', kind: '바드', desc: '일반적 1턴 기절 / 보스 가중치 -3' },
-    BARD_HEROIC_ANTHEM: { id: 'BARD_HEROIC_ANTHEM', name: '영웅의 찬가', tag: 'WARD', tagName: '수호', kind: '바드', desc: '3턴 공격+3, 방어+3, 큰눈+3%' },
-    BARD_DISCORD_NOTE: { id: 'BARD_DISCORD_NOTE', name: '불협화음 파열', tag: 'ROAR', tagName: '위압', kind: '바드', desc: '적 다음 다이스 최소눈 + 1d6 피해' },
-    SORCERER_ARCANE_BARRAGE: { id: 'SORCERER_ARCANE_BARRAGE', name: '비전 연사', tag: 'FORCE', tagName: '파괴', kind: '소서러', desc: '2d4 방어50%무시 타격 (더블캐스트!)' },
-    SORCERER_FATE_WARP: { id: 'SORCERER_FATE_WARP', name: '운명 왜곡', tag: 'MIND', tagName: '정신', kind: '소서러', desc: '다음 공격 확정 크리티컬 보정 & 펌블방지' },
-    SORCERER_MIRROR_IMAGE: { id: 'SORCERER_MIRROR_IMAGE', name: '일렁이는 환영', tag: 'TRICK', tagName: '기교', kind: '소서러', desc: '확정 회피 + 환영 폭발 6 피해' }
+    BARD_SIREN_CHORD: { id: 'BARD_SIREN_CHORD', name: '매혹의 선율', tag: 'MIND', tagName: '정신', kind: '바드', desc: '일반 적 1턴 기절 / 강적 약화' },
+    BARD_HEROIC_ANTHEM: { id: 'BARD_HEROIC_ANTHEM', name: '영웅의 찬가', tag: 'WARD', tagName: '수호', kind: '바드', desc: '3턴 공격+3, 방어+3, 큰 눈 +3%' },
+    BARD_DISCORD_NOTE: { id: 'BARD_DISCORD_NOTE', name: '불협화음 파열', tag: 'ROAR', tagName: '위압', kind: '바드', desc: '적 다음 다이스 최소 눈 + 1d6 피해' },
+    SORCERER_ARCANE_BARRAGE: { id: 'SORCERER_ARCANE_BARRAGE', name: '비전 연사', tag: 'FORCE', tagName: '파괴', kind: '소서러', desc: '2d4 방어 50% 무시 타격' },
+    SORCERER_FATE_WARP: { id: 'SORCERER_FATE_WARP', name: '운명 왜곡', tag: 'MIND', tagName: '정신', kind: '소서러', desc: '다음 공격 확정 크리티컬 보정' },
+    SORCERER_MIRROR_IMAGE: { id: 'SORCERER_MIRROR_IMAGE', name: '일렁이는 환영', tag: 'TRICK', tagName: '기교', kind: '소서러', desc: '확정 회피 + 환영 폭발 피해' }
   };
 
   const CONSUMABLES = {
-    ITEM_RED_HERB: { id: 'ITEM_RED_HERB', name: '붉은 약초 탕약', desc: '전투/비전투 시 HP 30% 즉시 회복', combatUsable: true },
-    ITEM_HOLY_WATER: { id: 'ITEM_HOLY_WATER', name: '정화의 성수', desc: '언데드/보스 고정 피해 14 · 세라 결계/보스 각성 억제', combatUsable: true },
-    ITEM_CRUSHER_WEDGE: { id: 'ITEM_CRUSHER_WEDGE', name: '파쇄 쐐기', desc: '적 방어 -4(3턴) · 납골당 철문/공성추 즉시 개방', combatUsable: true },
-    ITEM_SMOKE_POWDER: { id: 'ITEM_SMOKE_POWDER', name: '연막 분말', desc: '1턴 확정 회피 · 함정/배수로 무피해 잠입', combatUsable: true },
-    ITEM_STUN_VIAL: { id: 'ITEM_STUN_VIAL', name: '기절 약병', desc: '적 1턴 기절 · 영입전(로렌/리아/벡스) 즉시 설득 호출', combatUsable: true },
-    ITEM_FIRE_OIL: { id: 'ITEM_FIRE_OIL', name: '화염 기름병', desc: '3턴 화상(5) · 성채 보급고 방화 즉시 성공', combatUsable: true },
-    ITEM_VILLAGE_TOKEN: { id: 'ITEM_VILLAGE_TOKEN', name: '마을의 증표', desc: '[핵심 증표] 리아 조우전에서 제시 시 즉시 오해 해소', combatUsable: false }
+    ITEM_RED_HERB: { id: 'ITEM_RED_HERB', name: '붉은 약초 탕약', desc: '상처를 달래 체력을 30% 회복한다.', combatUsable: true },
+    ITEM_HOLY_WATER: { id: 'ITEM_HOLY_WATER', name: '정화의 성수', desc: '부정한 존재와 어둠의 기운을 정화하는 맑은 성수.', combatUsable: true },
+    ITEM_CRUSHER_WEDGE: { id: 'ITEM_CRUSHER_WEDGE', name: '파쇄 쐐기', desc: '단단한 갑옷이나 쇠사슬 틈새를 비틀어 부수는 강철 쐐기.', combatUsable: true },
+    ITEM_SMOKE_POWDER: { id: 'ITEM_SMOKE_POWDER', name: '연막 분말', desc: '짙은 연기를 퍼뜨려 시야를 가리고 공격을 피한다.', combatUsable: true },
+    ITEM_STUN_VIAL: { id: 'ITEM_STUN_VIAL', name: '기절 약병', desc: '강한 섬광과 충격으로 상대의 움직임을 잠시 멈춘다.', combatUsable: true },
+    ITEM_FIRE_OIL: { id: 'ITEM_FIRE_OIL', name: '화염 기름병', desc: '불길이 쉽게 번지는 기름병. 적에게 화상을 입힌다.', combatUsable: true },
+    ITEM_VILLAGE_TOKEN: { id: 'ITEM_VILLAGE_TOKEN', name: '마을의 증표', desc: '골짜기 마을 사람들이 감사의 뜻으로 건넨 나무 신표.', combatUsable: false }
   };
 
   const COMPANIONS = {
-    NPC_KNIGHT: { id: 'NPC_KNIGHT', name: '방랑 기사 로렌', short: '로렌', spriteKey: 'npc_knight', desc: '2턴마다 보스 공격 50% 흡수 + 반격 8 (유대각성: 65% 흡수 + 피해 12)' },
-    NPC_ARCHER: { id: 'NPC_ARCHER', name: '숲의 사수 리아', short: '리아', spriteKey: 'npc_archer', desc: '매 2턴 방어무시 사격 10 (유대각성: 피해 14 + 보스 회피 0%)' },
-    NPC_CLERIC: { id: 'NPC_CLERIC', name: '순례 사제 세라', short: '세라', spriteKey: 'npc_cleric', desc: 'HP 60% 이하 시 25% 회복 & 피해 -20% (유대각성: 35% 회복)' },
-    NPC_ALCHEMIST: { id: 'NPC_ALCHEMIST', name: '연금술사 벡스', short: '벡스', spriteKey: 'npc_alchemist', desc: '1턴 종료 시 보스 방어 -5 & 3턴 화상 5 (유대각성: 방어 -7 & 화상 7)' }
+    NPC_KNIGHT: {
+      id: 'NPC_KNIGHT', name: '방랑 기사 로렌', short: '로렌', spriteKey: 'npc_knight', color: '#60a5fa',
+      desc: '방패로 아군을 보호하고 묵직한 반격을 가하는 기사',
+      lines: [
+        '"뒤는 내게 맡겨라! 방패로 막고 베어주마!"',
+        '"서약의 방패는 쉽게 뚫리지 않는다! 밀어붙여라!"',
+        '"빈틈을 놓치지 않겠다! 한 번에 끝내지!"'
+      ]
+    },
+    NPC_ARCHER: {
+      id: 'NPC_ARCHER', name: '숲의 사수 리아', short: '리아', spriteKey: 'npc_archer', color: '#34d399',
+      desc: '갑옷 틈새를 정확히 노려 쏘는 숲의 명사수',
+      lines: [
+        '"빈틈이 보였어! 정확히 꿰뚫어 주지!"',
+        '"바람은 내 편이야. 피할 생각 마!"',
+        '"시선은 내가 빼앗아 줄게! 한 발 더 간다!"'
+      ]
+    },
+    NPC_CLERIC: {
+      id: 'NPC_CLERIC', name: '순례 사제 세라', short: '세라', spriteKey: 'npc_cleric', color: '#fde68a',
+      desc: '기도로 상처를 치유하고 아군을 지키는 순례 사제',
+      healLines: [
+        '"빛이여, 쓰러지지 않게 이분을 지켜주소서!"',
+        '"무리하지 마세요! 지금 상처를 아물게 해드릴게요!"'
+      ],
+      blessLines: [
+        '"성스러운 빛이 우리 앞길을 비출 거예요!"',
+        '"어둠에 흔들리지 마세요! 제가 곁에서 기도할게요!"'
+      ]
+    },
+    NPC_ALCHEMIST: {
+      id: 'NPC_ALCHEMIST', name: '연금술사 벡스', short: '벡스', spriteKey: 'npc_alchemist', color: '#fb923c',
+      desc: '특제 산성탄과 화염병으로 적의 방어를 녹이는 연금술사',
+      lines: [
+        '"특제 산성 플라스크 맛 좀 보라고! 크하하!"',
+        '"갑옷이 단단해 보이네? 지금 녹여주지!"',
+        '"화끈하게 한 병 더 던져줄게! 비켜!"'
+      ]
+    }
   };
 
   const ENEMIES = {
     ENEMY_VALLEY_RAIDER: { id: 'ENEMY_VALLEY_RAIDER', name: '골짜기 약탈자', spriteKey: 'enemy_goblin', dice: '1d6', w: 2, hp: 22, def: 1, eva: 5, kind: 'NORMAL' },
     ENEMY_BANDIT_ROGUE: { id: 'ENEMY_BANDIT_ROGUE', name: '도적단 단검술사', spriteKey: 'enemy_assassin', dice: '1d6', w: 3, hp: 24, def: 1, eva: 15, kind: 'NORMAL' },
-    ENEMY_RISEN_OATHSWORN: { id: 'ENEMY_RISEN_OATHSWORN', name: '되살아난 서약병', spriteKey: 'enemy_skeleton', dice: '1d6', w: 3, hp: 30, def: 3, eva: 0, kind: 'NORMAL', undead: true },
-    ENEMY_FALLEN_CRYPT_KNIGHT: { id: 'ENEMY_FALLEN_CRYPT_KNIGHT', name: '타락한 묘지기 기사', spriteKey: 'enemy_champion', dice: '2d4', w: 5, hp: 48, def: 4, eva: 5, kind: 'ELITE', undead: true },
-    ENEMY_ASHEN_LEVY: { id: 'ENEMY_ASHEN_LEVY', name: '잿빛 징발병', spriteKey: 'enemy_orc', dice: '1d6', w: 4, hp: 32, def: 3, eva: 5, kind: 'NORMAL' },
-    ENEMY_FALLEN_GUARD: { id: 'ENEMY_FALLEN_GUARD', name: '몰락한 성채 근위병', spriteKey: 'enemy_golem', dice: '2d4', w: 6, hp: 46, def: 5, eva: 5, kind: 'ELITE' },
-    ENEMY_NPC_LOREN: { id: 'ENEMY_NPC_LOREN', name: '방랑 기사 로렌', spriteKey: 'npc_knight', dice: '2d4', w: 4, hp: 42, def: 4, eva: 5, kind: 'ELITE', pauseHpPct: 32 },
-    ENEMY_NPC_LIA: { id: 'ENEMY_NPC_LIA', name: '숲의 사수 리아', spriteKey: 'npc_archer', dice: '2d4', w: 4, hp: 36, def: 2, eva: 20, kind: 'ELITE', pauseTurn: 2, pauseHpPct: 45 },
-    ENEMY_NPC_VEX: { id: 'ENEMY_NPC_VEX', name: '연금술사 벡스', spriteKey: 'npc_alchemist', dice: '2d4', w: 5, hp: 38, def: 2, eva: 10, kind: 'ELITE', pauseHpPct: 38 },
-    BOSS_VARGAS: { id: 'BOSS_VARGAS', name: '철완의 바르가스', spriteKey: 'boss_warlord', dice: '2d4', w: 7, hp: 105, def: 6, eva: 6, kind: 'BOSS', pauseHpPct: 50 }
+    ENEMY_ASHEN_SCOUT: { id: 'ENEMY_ASHEN_SCOUT', name: '잿빛 정찰병', spriteKey: 'enemy_orc', dice: '1d6', w: 3, hp: 30, def: 2, eva: 5, kind: 'NORMAL' },
+    ENEMY_RISEN_OATHSWORN: { id: 'ENEMY_RISEN_OATHSWORN', name: '되살아난 서약병', spriteKey: 'enemy_skeleton', dice: '1d6', w: 3, hp: 34, def: 3, eva: 0, kind: 'NORMAL', undead: true },
+    ENEMY_FALLEN_CRYPT_KNIGHT: { id: 'ENEMY_FALLEN_CRYPT_KNIGHT', name: '타락한 묘지기 기사', spriteKey: 'enemy_champion', dice: '2d4', w: 5, hp: 54, def: 4, eva: 5, kind: 'ELITE', undead: true },
+    ENEMY_ASHEN_LEVY: { id: 'ENEMY_ASHEN_LEVY', name: '잿빛 징발병', spriteKey: 'enemy_orc', dice: '1d6', w: 4, hp: 38, def: 3, eva: 5, kind: 'NORMAL' },
+    ENEMY_COUNCIL_AGENT: { id: 'ENEMY_COUNCIL_AGENT', name: '의회 암살자', spriteKey: 'enemy_assassin', dice: '2d4', w: 5, hp: 44, def: 3, eva: 15, kind: 'ELITE' },
+    ENEMY_FALLEN_GUARD: { id: 'ENEMY_FALLEN_GUARD', name: '몰락한 성채 근위병', spriteKey: 'enemy_golem', dice: '2d4', w: 6, hp: 56, def: 5, eva: 5, kind: 'ELITE' },
+    ENEMY_NPC_LOREN: { id: 'ENEMY_NPC_LOREN', name: '방랑 기사 로렌', spriteKey: 'npc_knight', npcId: 'NPC_KNIGHT', dice: '2d4', w: 4, hp: 42, def: 4, eva: 5, kind: 'ELITE', pauseHpPct: 32 },
+    ENEMY_NPC_LIA: { id: 'ENEMY_NPC_LIA', name: '숲의 사수 리아', spriteKey: 'npc_archer', npcId: 'NPC_ARCHER', dice: '2d4', w: 4, hp: 36, def: 2, eva: 20, kind: 'ELITE', pauseTurn: 2, pauseHpPct: 45 },
+    ENEMY_NPC_VEX: { id: 'ENEMY_NPC_VEX', name: '연금술사 벡스', spriteKey: 'npc_alchemist', npcId: 'NPC_ALCHEMIST', dice: '2d4', w: 5, hp: 38, def: 2, eva: 10, kind: 'ELITE', pauseHpPct: 38 },
+    BOSS_VARGAS: { id: 'BOSS_VARGAS', name: '철완의 바르가스', spriteKey: 'boss_warlord', dice: '2d4', w: 7, hp: 112, def: 6, eva: 6, kind: 'BOSS', pauseHpPct: 50 }
   };
 
   const SETS = {
@@ -323,7 +459,7 @@
   };
 
   // =========================================================================
-  // 2. PIXEL SPRITES (Freelancer, Warrior, Rogue, Bard, Sorcerer, NPCs, Boss)
+  // 2. PIXEL SPRITES
   // =========================================================================
   const PALETTE = {
     '.': null, 'K': '#181425', 'W': '#f4f4f4', 'S': '#c0cbdc', 'G': '#8b9bb4', 'D': '#5a6988',
@@ -427,7 +563,7 @@
           ${anim.values.map(v => `<img src="${getDiceImg(sides, v, hi, isEnemy)}" style="width:32px; height:32px;" class="pixelated ${anim.rolling ? 'anim-spin' : ''}" />`).join('')}
         </div>
         <div style="text-align:left;">
-          <div class="mono" style="font-size:9.5px; color:${isEnemy ? '#fda4af' : '#94a3b8'};">${isEnemy ? '에너미' : anim.adv ? '✨ 유리 다이스(2개 중 고점)' : '플레이어'} ${anim.type}</div>
+          <div class="mono" style="font-size:9.5px; color:${isEnemy ? '#fda4af' : '#94a3b8'};">${isEnemy ? '에너미' : anim.adv ? '✨ 유리 다이스' : '플레이어'} ${anim.type}</div>
           <div style="font-size:11.5px; font-weight:800; color:${isEnemy ? '#fecdd3' : hi ? '#fde68a' : '#fff'};">${anim.rolling ? '굴리는 중...' : anim.label}</div>
         </div>
       </div>
@@ -435,309 +571,374 @@
   }
 
   // =========================================================================
-  // 3. CHAPTER 1 INTERACTIVE 12-NODE SCRIPT (Short 2-Line BG3 Beats)
+  // 3. CHAPTER 1 INTERACTIVE 12-NODE SCRIPT (Immersive, Spoiler-Free, Mixed Combat & Talk)
   // =========================================================================
   const CHAPTER_NODES = {
     2: {
-      nodeId: 2, act: '기(起)', title: '약탈하는 도적 무리', startBeat: '2-A', nextNode: 3,
+      nodeId: 2, location: '회색 골짜기', title: '약탈하는 도적 무리', startBeat: '2-A', nextNode: 3,
       beats: {
         '2-A': {
           speaker: '도적 두목', portrait: 'enemy_goblin',
           text: '"성채 놈들이 남긴 찌꺼기라도 알뜰히 털어야지! 목숨 아까우면 마차에서 손 떼라!"',
-          passive: { stat: 'WIS', target: 6, text: '수풀 그림자 속에 단검술사가 숨어 있다! 먼저 견제하면 1대1로 싸울 수 있다.', flag: 'SPOTTED_ROGUE' },
+          passive: { stat: 'WIS', target: 6, text: '수풀 그림자 속에 단검술사가 숨어 있다. 먼저 견제할 수 있을 것 같다.', flag: 'SPOTTED_ROGUE' },
           choices: [
-            { label: '[자유 용병] "수풀 뒤 복병까지 합쳐 고작 둘이냐?" (다음 판정 유리 다이스)', reqOrigin: 'ORIGIN_MERCENARY_TACTICIAN', grantAdv: true, next: '2-B' },
+            { label: '"수풀 뒤 복병까지 합쳐 고작 둘이냐?"', reqOrigin: 'ORIGIN_MERCENARY_TACTICIAN', grantAdv: true, next: '2-B' },
             { label: '비탈길 위 짐수레 바퀴의 고임목을 슬쩍 확인한다.', next: '2-B' }
           ]
         },
         '2-B': {
           speaker: '도적 두목', portrait: 'enemy_goblin',
-          text: '"겁도 없이 혼자 끼어들어? 애들아, 저놈 투구랑 갑옷부터 벗겨라!"',
+          text: '"겁도 없이 혼자 끼어들어? 애들아, 저놈부터 처리해라!"',
           skillTags: {
             FORCE: {
-              label: '[파괴 스킬] 짐수레를 강타해 수풀 속 복병 위로 굴려버린다!',
-              reply: '수레가 단검술사를 덮쳤다! 공용 스킬 [모래 뿌리기]도 터득했다!',
+              label: '짐수레를 강하게 내려쳐 수풀 속 복병 위로 굴려버린다.',
+              reply: '수레가 수풀 속 단검술사를 덮쳤다! 허점이 드러난 두목이 당황한다!',
               learnSkill: 'COMMON_SAND_TOSS', gold: 30,
               combatQueue: ['ENEMY_VALLEY_RAIDER'], firstStrikeCrit: true, afterCombatBeat: '2-C'
             }
           },
           choices: [
             {
-              label: '짐수레를 밀어 복병의 퇴로를 차단한다 [힘 · 다이스 6]',
+              label: '짐수레를 밀어 복병의 퇴로를 차단한다 [힘 · 6]',
               check: { stat: 'STR', target: 6, advFlag: 'SPOTTED_ROGUE' },
-              onOk: { reply: '단검술사가 수레에 치여 나동그라졌다! 약탈자 하나만 상대하면 된다!', learnSkill: 'COMMON_SAND_TOSS', gold: 25, combatQueue: ['ENEMY_VALLEY_RAIDER'], firstStrikeCrit: true, afterCombatBeat: '2-C' },
-              onFail: { reply: '수레가 바위에 걸렸다! 약탈자와 단검술사가 연달아 덤벼든다!', gold: 15, combatQueue: ['ENEMY_VALLEY_RAIDER', 'ENEMY_BANDIT_ROGUE'], afterCombatBeat: '2-C' }
+              onOk: { reply: '단검술사가 수레에 치여 나동그라졌다! 약탈자 하나만 상대하면 된다.', learnSkill: 'COMMON_SAND_TOSS', gold: 25, combatQueue: ['ENEMY_VALLEY_RAIDER'], firstStrikeCrit: true, afterCombatBeat: '2-C' },
+              onFail: { reply: '수레가 바위에 걸렸다! 도적 둘이 연달아 덤벼든다!', gold: 15, combatQueue: ['ENEMY_VALLEY_RAIDER', 'ENEMY_BANDIT_ROGUE'], afterCombatBeat: '2-C' }
             },
             {
-              label: '살기 어린 눈빛으로 두목의 기선을 찍어누른다 [매력 · 다이스 6]',
+              label: '살기 어린 눈빛으로 두목의 기선을 찍어누른다 [매력 · 6]',
               check: { stat: 'CHA', target: 6 },
-              onOk: { reply: '"저 눈빛은 진짜다!" 겁먹은 단검술사가 달아나고 두목만 남았다!', learnSkill: 'COMMON_SAND_TOSS', gold: 30, combatQueue: ['ENEMY_VALLEY_RAIDER'], afterCombatBeat: '2-C' },
+              onOk: { reply: '"저 눈빛은 진짜다!" 겁먹은 단검술사가 달아나고 두목만 남았다.', learnSkill: 'COMMON_SAND_TOSS', gold: 30, combatQueue: ['ENEMY_VALLEY_RAIDER'], afterCombatBeat: '2-C' },
               onFail: { reply: '"입만 살았군!" 도적 둘이 좌우에서 포위해 들어온다!', combatQueue: ['ENEMY_VALLEY_RAIDER', 'ENEMY_BANDIT_ROGUE'], afterCombatBeat: '2-C' }
             }
           ]
         },
         '2-C': {
           speaker: '피난민 약초사', portrait: 'npc_cleric',
-          text: '"은인이십니다! 앞쪽 숲엔 사수 리아가 경계 중이니 이 증표를 꼭 보여주십시오. 지혈법도 알려드리죠!"',
+          text: '"은인이십니다! 앞쪽 숲에 낯선 이들을 경계하는 자경단이 있으니 이 나무 신표를 꼭 챙기십시오. 지혈법도 알려드리겠습니다."',
           choices: [
-            { label: '[마을의 증표]를 받고 공용 스킬 [응급 지혈]을 습득한다. → 다음 여정', grantItem: 'ITEM_VILLAGE_TOKEN', learnSkill: 'COMMON_FIRST_AID', endNode: true }
+            { label: '감사의 인사를 받고 다시 길을 나선다.', grantItem: 'ITEM_VILLAGE_TOKEN', learnSkill: 'COMMON_FIRST_AID', toastMsg: '🎒 [마을의 증표] 및 ⚡ [응급 지혈] 스킬 획득!', endNode: true }
           ]
         }
       }
     },
     3: {
-      nodeId: 3, act: '기(起)', title: '부러진 다리 위의 방랑 기사', startBeat: '3-A', nextNode: 4, levelUpAfter: 2,
+      nodeId: 3, location: '부러진 다리', title: '다리 위의 방랑 기사', startBeat: '3-A', nextNode: 4, levelUpAfter: 2,
       beats: {
         '3-A': {
           speaker: '방랑 기사 로렌', portrait: 'npc_knight',
           text: '"거기 서라! 그 낯익은 얼굴… 네가 왜 다시 이 저주받은 골짜기로 돌아온 거냐?"',
-          passive: { stat: 'WIS', target: 6, text: '로렌의 방패 이음새가 이미 금가 있다. 널 해치려는 게 아니라 각오를 시험하려는 눈빛이다.', flag: 'LOREN_CRACK' },
+          passive: { stat: 'WIS', target: 6, text: '로렌의 방패 이음새에 깊은 금이 가 있다. 널 해치려는 게 아니라 끝까지 버틸 각오를 떠보는 눈빛이다.', flag: 'LOREN_CRACK' },
           choices: [
-            { label: '[옛 서약단원] "바르가스 단장님을 우리 손으로 멈추러 왔다, 로렌."', reqOrigin: 'ORIGIN_EXILED_OATHBEARER', next: '3-B_ALLY' },
+            { label: '"바르가스 단장님을 우리 손으로 멈추러 왔다, 로렌."', reqOrigin: 'ORIGIN_EXILED_OATHBEARER', next: '3-B_ALLY' },
+            { label: '"금이 간 방패로 혼자 버티려 했군. 이제 같이 가자."', reqFlag: 'LOREN_CRACK', next: '3-B_TALK' },
             { label: '"성채 안에서 무슨 일이 벌어지고 있는지 말해라."', next: '3-B' }
           ]
         },
         '3-B_ALLY': {
           speaker: '방랑 기사 로렌', portrait: 'npc_knight',
-          text: '"…여전하군. 좋다, 성채의 괴물들과 맞설 실력이 남았는지 내 방패로 직접 확인하겠다!"',
+          text: '"…여전하군. 그렇다면 내 곁에서 함께 싸울 준비가 됐나, 아니면 먼저 검을 맞대어 볼 텐가?"',
           choices: [
-            { label: '무기를 고쳐 쥐고 시험에 응한다! (선제 크리티컬 보너스)', combatQueue: ['ENEMY_NPC_LOREN'], firstStrikeCrit: true, midPopupKey: 'LOREN_POP', nonLethalDefeat: true }
+            {
+              label: '"옛 맹세를 기억한다면 내 등을 맡겨다오." [매력 · 6]',
+              check: { stat: 'CHA', target: 6 },
+              onOk: { reply: '로렌이 잠시 침묵하더니 천천히 검을 거두며 고개를 끄덕였다. "좋다. 네 뒤에 서지."', recruit: 'NPC_KNIGHT', bond: 1, learnSkill: 'COMMON_WAR_SHOUT', bossWeak: 'BOSS_DEF_DOWN', next: '3-C_AMBUSH' },
+              onFail: { reply: '"말만으론 부족하다. 네 솜씨가 녹슬지 않았는지 직접 확인하겠다!"', combatQueue: ['ENEMY_NPC_LOREN'], firstStrikeCrit: true, midPopupKey: 'LOREN_POP', nonLethalDefeat: true }
+            },
+            { label: '"오랜만이니 먼저 검으로 인사하지."', combatQueue: ['ENEMY_NPC_LOREN'], firstStrikeCrit: true, midPopupKey: 'LOREN_POP', nonLethalDefeat: true }
+          ]
+        },
+        '3-B_TALK': {
+          speaker: '방랑 기사 로렌', portrait: 'npc_knight',
+          text: '"…눈썰미 하나는 여전하군. 그래, 혼자서는 성채 문턱조차 넘지 못했다."',
+          choices: [
+            { label: '"그렇다면 함께 넘으면 된다. 내 곁에 서라, 로렌."', recruit: 'NPC_KNIGHT', bond: 1, learnSkill: 'COMMON_WAR_SHOUT', bossWeak: 'BOSS_DEF_DOWN', toastMsg: '🤝 [방랑 기사 로렌]이 동료로 합류했다!', next: '3-C_AMBUSH' }
           ]
         },
         '3-B': {
           speaker: '방랑 기사 로렌', portrait: 'npc_knight',
-          text: '"붉은 균열석을 품은 뒤로 단장님은 괴물이 되셨다. 내 방패도 못 뚫으면 성채 문턱도 못 넘어!"',
+          text: '"붉은 균열석을 품은 뒤로 단장님은 괴물이 되셨다. 그 앞을 막아설 각오가 되어 있나?"',
           choices: [
-            { label: '"그렇다면 실력으로 증명해 보이지!" (결투 시작)', combatQueue: ['ENEMY_NPC_LOREN'], midPopupKey: 'LOREN_POP', nonLethalDefeat: true }
+            {
+              label: '"혼자 짊어질 짐이 아니다. 함께 단장님을 멈추자." [매력 · 7]',
+              check: { stat: 'CHA', target: 7 },
+              onOk: { reply: '로렌이 길게 숨을 내쉬더니 방패를 고쳐 맸다. "…알겠다. 네 각오를 믿어보지."', recruit: 'NPC_KNIGHT', bond: 1, learnSkill: 'COMMON_WAR_SHOUT', bossWeak: 'BOSS_DEF_DOWN', next: '3-C_AMBUSH' },
+              onFail: { reply: '"각오는 말로 증명하는 게 아니다! 내 방패부터 뚫어봐라!"', combatQueue: ['ENEMY_NPC_LOREN'], midPopupKey: 'LOREN_POP', nonLethalDefeat: true }
+            },
+            { label: '"그렇다면 실력으로 증명해 보이지."', combatQueue: ['ENEMY_NPC_LOREN'], midPopupKey: 'LOREN_POP', nonLethalDefeat: true }
+          ]
+        },
+        '3-C_AMBUSH': {
+          speaker: '잿빛 정찰병', portrait: 'enemy_orc',
+          text: '그때 다리 건너편 안개 속에서 성채 정찰병이 모습을 드러냈다! "저기 탈영 기사 로렌이다! 모조리 잡아들여라!"',
+          interjections: [{ npc: 'NPC_KNIGHT', text: '"타이밍 좋군. 내 방패 뒤에 서라, 함께 처리한다!"' }],
+          choices: [
+            { label: '로렌과 나란히 무기를 들고 정찰병을 막아선다.', combatQueue: ['ENEMY_ASHEN_SCOUT'], afterCombatEndNode: true }
           ]
         }
       }
     },
     4: {
-      nodeId: 4, act: '승(承)', title: '안개 낀 숲길의 화살', startBeat: '4-A', nextNode: 5,
+      nodeId: 4, location: '안개 낀 숲길', title: '안개 낀 숲길의 화살', startBeat: '4-A', nextNode: 5,
       beats: {
         '4-A': {
           speaker: '숲의 사수 리아', portrait: 'npc_archer',
           text: '피잉—! 화살이 발치에 꽂혔다. "꼼짝 마! 성채 징발대 놈들, 한 발짝만 더 오면 꿰뚫어 줄게!"',
-          interjections: [{ npc: 'NPC_KNIGHT', text: '"자경단 명사수 리아다! 화살을 흘려내며 대화를 시도해라!"' }],
+          interjections: [{ npc: 'NPC_KNIGHT', text: '"자경단 명사수 리아다! 오해를 풀 수 있다면 든든한 아군이 될 거다."' }],
+          itemChoices: {
+            ITEM_VILLAGE_TOKEN: {
+              label: '품속에서 골짜기 피난민들이 맡긴 나무 신표를 꺼내 들어 보인다.',
+              consume: true, recruit: 'NPC_ARCHER', bond: 2, grantItem: 'ITEM_SMOKE_POWDER',
+              toastMsg: '🤝 [숲의 사수 리아]가 오해를 풀고 합류했다!', next: '4-B_PEACE'
+            }
+          },
           choices: [
-            { label: '엄폐물 사이로 파고들며 거리를 좁힌다! (영입 조우전)', combatQueue: ['ENEMY_NPC_LIA'], midPopupKey: 'LIA_POP' }
+            {
+              label: '두 손을 들어 보이며 성채 병사가 아님을 차분히 설명한다 [매력 · 7]',
+              check: { stat: 'CHA', target: 7 },
+              onOk: { reply: '"…진짜 성채 놈들이 아니었네." 리아가 천천히 활시위를 내렸다.', recruit: 'NPC_ARCHER', bond: 1, next: '4-B_PEACE' },
+              onFail: { reply: '"입 발린 소리는 징발대 놈들도 잘 하지!" 리아가 화살을 당겼다!', combatQueue: ['ENEMY_NPC_LIA'], midPopupKey: 'LIA_POP' }
+            },
+            { label: '엄폐물 사이로 파고들며 거리를 좁힌다.', combatQueue: ['ENEMY_NPC_LIA'], midPopupKey: 'LIA_POP' }
+          ]
+        },
+        '4-B_PEACE': {
+          speaker: '숲의 사수 리아', portrait: 'npc_archer',
+          text: '"미안, 착각했어… 잠깐, 저 안개 너머! 진짜 성채 징발병들이 이쪽을 수색하고 있어!"',
+          choices: [
+            { label: '리아와 함께 다가오는 징발병을 기습한다.', combatQueue: ['ENEMY_ASHEN_LEVY'], firstStrikeCrit: true, afterCombatEndNode: true }
           ]
         }
       }
     },
     5: {
-      nodeId: 5, act: '승(承)', title: '떠돌이 행상인의 마차', startBeat: '5-A', nextNode: 6,
+      nodeId: 5, location: '숲길 쉼터', title: '떠돌이 행상인의 마차', startBeat: '5-A', nextNode: 6, isShop: true,
       beats: {
         '5-A': {
           speaker: '행상인 도란', portrait: 'tile_shop',
-          text: '"납골당에 들어가실 거면 집중력을 높여주는 투구(큰 눈 확률↑)나 성수 한 병 챙겨 가시지요!"',
+          text: '"험한 길 가시는군요! 잠시 숨 좀 돌리면서 쓸 만한 장비나 물약 하나 챙겨 가시지요."',
           interjections: [{ npc: 'NPC_ARCHER', text: '"저 영감탱이 바가지 씌우니까 눈 똑바로 뜨고 골라."' }],
           choices: [
-            { label: '[자유 용병] "전장 시세 다 아는데 단골 할인은 해주겠지?" (할인 +10% & 상점)', reqOrigin: 'ORIGIN_MERCENARY_TACTICIAN', extraShopDisc: 10, openShop: true },
-            { label: '무기·투구·갑옷·장신구 및 소모품을 거래한다. (상점 열기)', openShop: true },
-            { label: '정비를 마치고 잊혀진 맹세의 납골당으로 향한다.', endNode: true }
+            { label: '"전장 시세는 훤히 안다. 단골 대접은 해줘야지?"', reqOrigin: 'ORIGIN_MERCENARY_TACTICIAN', extraShopDisc: 10, toastMsg: '💰 흥정 성공! 상점 할인이 적용되었습니다.', openShop: true },
+            { label: '물건을 살펴본다.', openShop: true },
+            { label: '인사를 건네고 앞길로 떠난다.', endNode: true }
           ]
         }
       }
     },
     6: {
-      nodeId: 6, act: '승(承) · 전직 던전', title: '잊혀진 맹세의 납골당', startBeat: '6-0', nextNode: 7,
+      nodeId: 6, location: '잊혀진 맹세의 납골당', title: '잊혀진 맹세의 납골당', startBeat: '6-0', nextNode: 7,
       beats: {
         '6-0': {
           speaker: '초대 서약자의 제단', portrait: 'tile_special',
-          text: '납골당 입구 성소의 네 성물이 당신의 기운에 공명하며 빛난다! Lv.3 달성과 함께 당신의 진정한 클래스가 깨어난다!',
+          text: '납골당 입구의 오래된 제단 위, 네 성물이 당신의 기운에 공명하며 빛을 발한다. 어떤 길에 서약할 것인가?',
           isClassAdvancement: true,
           choices: [
-            { label: '⚔️ [전사 전직] 연격 패시브 · [전투의 함성 / 분쇄 일격] 습득 (슬롯 2칸)', advanceTo: 'WARRIOR', next: '6-1' },
-            { label: '🗡️ [도적 전직] 홀수 암습·1회 은신 · [그림자 밟기 / 맹독 칼날] 습득 (슬롯 2칸)', advanceTo: 'ROGUE', next: '6-1' },
-            { label: '🎵 [바드 전직] 대화+1·동료 1.5배 · [매혹의 선율 / 영웅의 찬가] 습득 (슬롯 2칸)', advanceTo: 'BARD', next: '6-1' },
-            { label: '🔮 [소서러 전직] 더블 캐스팅·슬롯+2(총 4칸) · [비전 연사 / 운명 왜곡] 습득', advanceTo: 'SORCERER', next: '6-1' }
+            { label: '⚔️ 전사의 길 — 강인한 근력과 멈추지 않는 연격', advanceTo: 'WARRIOR', toastMsg: '⚔️ [전사]로 각성했다! 기력이 모두 회복되었다.', next: '6-1' },
+            { label: '🗡️ 도적의 길 — 그림자 은신과 예리한 급소 암습', advanceTo: 'ROGUE', toastMsg: '🗡️ [도적]으로 각성했다! 기력이 모두 회복되었다.', next: '6-1' },
+            { label: '🎵 바드의 길 — 마음을 움직이는 선율과 동료의 화음', advanceTo: 'BARD', toastMsg: '🎵 [바드]로 각성했다! 기력이 모두 회복되었다.', next: '6-1' },
+            { label: '🔮 소서러의 길 — 메아리치는 비전 마력과 확장된 기억', advanceTo: 'SORCERER', toastMsg: '🔮 [소서러]로 각성했다! 기력이 모두 회복되었다.', next: '6-1' }
           ]
         },
         '6-1': {
-          speaker: '납골당 제1실: 봉인 철문', portrait: 'tile_story',
-          text: '내부로 향하는 철문이 쇠사슬로 묶여 있다. 문 너머에서 사제 세라의 다급한 기도 소리가 들린다.',
+          speaker: '납골당 봉인 철문', portrait: 'tile_story',
+          text: '내부로 향하는 철문이 쇠사슬로 묶여 있다. 문 너머에서 누군가의 다급한 기도 소리가 들린다.',
           itemChoices: {
-            ITEM_CRUSHER_WEDGE: { label: '[파쇄 쐐기 사용] 무소음으로 사슬을 끊고 정화의 성수를 회수한다!', consume: true, grantItem: 'ITEM_HOLY_WATER', next: '6-2' }
+            ITEM_CRUSHER_WEDGE: { label: '쇠사슬의 약한 고리 틈을 조용히 비틀어 끊어낸다.', consume: true, grantItem: 'ITEM_HOLY_WATER', toastMsg: '✨ 사슬을 조용히 풀고 입구에서 [정화의 성수]를 챙겼다!', next: '6-2' }
           },
           skillTags: {
-            FORCE: { label: '[파괴 스킬] 일격으로 철문 사슬을 박살 낸다! (성수 & +20G)', grantItem: 'ITEM_HOLY_WATER', gold: 20, next: '6-2' },
-            TRICK: { label: '[기교 스킬] 자물쇠 걸림쇠만 정교하게 따낸다! (성수 획득)', grantItem: 'ITEM_HOLY_WATER', next: '6-2' }
+            FORCE: { label: '철문 사슬을 일격에 박살 낸다.', grantItem: 'ITEM_HOLY_WATER', gold: 20, toastMsg: '⚡ 사슬을 부수고 [정화의 성수]와 20G를 챙겼다!', next: '6-2' },
+            TRICK: { label: '자물쇠 걸림쇠만 정교하게 따낸다.', grantItem: 'ITEM_HOLY_WATER', toastMsg: '⚡ 자물쇠를 열고 [정화의 성수]를 챙겼다!', next: '6-2' }
           },
           choices: [
             {
-              label: '쇠창살을 힘으로 비틀어 연다 [힘 · 다이스 7]',
+              label: '쇠창살을 힘으로 비틀어 연다 [힘 · 7]',
               check: { stat: 'STR', target: 7 },
-              onOk: { reply: '사슬을 끊어내고 입구 성수대의 정화의 성수를 챙겼다!', grantItem: 'ITEM_HOLY_WATER', next: '6-2' },
+              onOk: { reply: '사슬을 끊어내고 입구 성수대의 정화의 성수를 챙겼다.', grantItem: 'ITEM_HOLY_WATER', next: '6-2' },
               onFail: { reply: '손목이 긁히며 금화 주머니 일부를 흘렸지만 문은 열렸다.', goldLossPct: true, next: '6-2' }
             }
           ]
         },
         '6-2': {
-          speaker: '납골당 제2실: 갈림길 회랑', portrait: 'tile_story',
-          text: '좌측은 함정 실선이 깔린 옛 무기고(2d4 레어 무기), 우측은 붉은 봉인 문자가 새겨진 비석실이다.',
+          speaker: '납골당 갈림길 회랑', portrait: 'tile_story',
+          text: '좌측은 함정 실선이 깔린 옛 무기고, 우측은 붉은 봉인 문자가 새겨진 비석실이다.',
           itemChoices: {
-            ITEM_SMOKE_POWDER: { label: '[연막 분말 사용] 함정을 무피해로 넘고 [2d4 레어 무기] 확정 획득!', consume: true, grantRareWeapon: true, next: '6-2B' }
+            ITEM_SMOKE_POWDER: { label: '짙은 연기를 피워 함정 실선을 드러낸 뒤 무기고 안으로 스며든다.', consume: true, grantRareWeapon: true, toastMsg: '⚔️ 옛 무기고에서 빛나는 무기를 발견했다!', next: '6-2B' }
           },
           choices: [
             {
-              label: '좌측 옛 무기고 탐색 [민첩 · 다이스 7] (2d4 레어 무기 확정)',
+              label: '좌측 옛 무기고를 탐색한다 [민첩 · 7]',
               check: { stat: 'AGI', target: 7 },
-              onOk: { reply: '함정을 가볍게 넘고 명장의 [2d4 레어 무기]를 손에 넣었다!', grantRareWeapon: true, next: '6-2B' },
-              onFail: { reply: '석궁에 살짝 스쳤지만(-10% HP) [2d4 레어 무기]는 무사히 회수했다!', hpPct: -10, grantRareWeapon: true, next: '6-2B' }
+              onOk: { reply: '함정을 가볍게 넘고 잘 벼려진 무기를 손에 넣었다!', grantRareWeapon: true, next: '6-2B' },
+              onFail: { reply: '석궁 화살에 살짝 스쳤지만 무기는 무사히 회수했다!', hpPct: -10, grantRareWeapon: true, next: '6-2B' }
             },
             {
-              label: '우측 붉은 비문 해독 [지능 · 다이스 7] (진실 단서 & [약점 통찰] 스킬)',
+              label: '우측 붉은 비문을 해독한다 [지능 · 7]',
               check: { stat: 'INT', target: 7 },
-              onOk: { reply: '바르가스가 홀로 지하 균열을 막다 잠식당했다는 진실과 [약점 통찰] 스킬을 깨우쳤다!', flag: 'VARGAS_TRUTH', learnSkill: 'COMMON_WEAK_SIGHT', bossWeak: 'BOSS_ATK_DOWN', next: '6-3' },
-              onFail: { reply: '비문 파동에 현기증이 일며 글자가 흐려졌다.', next: '6-3' }
+              onOk: { reply: '바르가스가 홀로 지하 균열을 막다 잠식당했다는 진실을 읽어내고 새로운 통찰을 얻었다.', flag: 'VARGAS_TRUTH', learnSkill: 'COMMON_WEAK_SIGHT', bossWeak: 'BOSS_ATK_DOWN', next: '6-3' },
+              onFail: { reply: '비문에서 흐른 불길한 기운에 현기증이 일며 망령이 깨어났다!', combatQueue: ['ENEMY_RISEN_OATHSWORN'], afterCombatBeat: '6-3' }
             }
           ]
         },
         '6-2B': {
           speaker: '비석실 문 앞', portrait: 'tile_story',
-          text: '무기를 챙기자 맞은편 붉은 비문 제단이 맥동한다. 망령이 깨어나기 전에 비문까지 읽어볼까?',
+          text: '무기를 챙기자 맞은편 붉은 비문 제단이 맥동한다. 안쪽에서 불길한 기척이 느껴진다.',
           choices: [
             {
-              label: '위험을 감수하고 붉은 비문까지 해독한다 [지혜 · 다이스 7]',
+              label: '위험을 감수하고 붉은 비문까지 읽어본다 [지혜 · 7]',
               check: { stat: 'WIS', target: 7 },
-              onOk: { reply: '바르가스의 고해 진실을 알아내고 [약점 통찰] 스킬까지 습득했다!', flag: 'VARGAS_TRUTH', learnSkill: 'COMMON_WEAK_SIGHT', bossWeak: 'BOSS_ATK_DOWN', next: '6-3' },
+              onOk: { reply: '바르가스의 고해가 담긴 진실을 알아내고 새로운 통찰을 얻었다.', flag: 'VARGAS_TRUTH', learnSkill: 'COMMON_WEAK_SIGHT', bossWeak: 'BOSS_ATK_DOWN', next: '6-3' },
               onFail: { reply: '되살아난 서약병이 관을 박차고 일어났다!', combatQueue: ['ENEMY_RISEN_OATHSWORN'], afterCombatBeat: '6-3' }
             },
-            { label: '지체 없이 예배당으로 전진한다.', next: '6-3' }
+            { label: '지체 없이 예배당 쪽으로 나아간다.', next: '6-3' }
           ]
         },
         '6-3': {
           speaker: '순례 사제 세라', portrait: 'npc_cleric',
           text: '"가까이 오지 마세요! 저 타락한 묘지기 기사를 쓰러뜨리지 않으면 이 가시 결계가 풀리지 않아요!"',
           choices: [
-            { label: '각성한 클래스의 힘으로 묘지기 기사를 쓰러뜨린다! (중간보스전)', combatQueue: ['ENEMY_FALLEN_CRYPT_KNIGHT'], afterCombatBeat: '6-3B' }
+            { label: '타락한 묘지기 기사를 향해 무기를 겨눈다.', combatQueue: ['ENEMY_FALLEN_CRYPT_KNIGHT'], afterCombatBeat: '6-3B' }
           ]
         },
         '6-3B': {
           speaker: '순례 사제 세라', portrait: 'npc_cleric',
           text: '기사가 무너졌지만 가시 결계가 폭주하며 세라를 조여온다! "제단 밑의 마력 고리를 끊어주세요!"',
           itemChoices: {
-            ITEM_HOLY_WATER: { label: '[정화의 성수 살포] 결계 핵을 단숨에 정화해 세라를 구출한다! (+25% HP)', consume: true, recruit: 'NPC_CLERIC', bond: 2, hpPct: 25, endNode: true }
+            ITEM_HOLY_WATER: { label: '제단의 가시 결계 핵에 정화의 기운을 쏟아붓는다.', consume: true, recruit: 'NPC_CLERIC', bond: 2, hpPct: 25, toastMsg: '🤝 결계가 정화되며 [순례 사제 세라]가 합류했다!', endNode: true }
           },
           skillTags: {
-            MIND: { label: '[정신 스킬] 마력 매듭만 정확히 끊어 무피해 구출! (+20% HP)', recruit: 'NPC_CLERIC', bond: 2, hpPct: 20, endNode: true }
+            MIND: { label: '마력 매듭의 흐름을 읽어 단번에 끊어낸다.', recruit: 'NPC_CLERIC', bond: 2, hpPct: 20, toastMsg: '🤝 결계가 풀리며 [순례 사제 세라]가 합류했다!', endNode: true }
           },
           choices: [
             {
-              label: '마력 고리를 역순으로 끊어낸다 [지능 · 다이스 7]',
+              label: '마력 고리를 역순으로 풀어낸다 [지능 · 7]',
               check: { stat: 'INT', target: 7 },
-              onOk: { reply: '결계가 풀리며 세라가 동료로 합류했다! (+20% HP)', recruit: 'NPC_CLERIC', bond: 1, hpPct: 20, endNode: true },
-              onFail: { reply: '결계가 폭축하며 세라가 수로 아래로 튕겨 나가 합류가 무산됐다.', endNode: true }
+              onOk: { reply: '결계가 풀리며 세라가 감사를 표하고 동행하기로 했다.', recruit: 'NPC_CLERIC', bond: 1, hpPct: 20, endNode: true },
+              onFail: { reply: '결계가 폭축하며 세라가 수로 아래로 휩쓸려 자취를 감췄다.', endNode: true }
             },
             {
-              label: '맨손으로 가시를 붙잡고 결계를 억지로 찢는다! [HP 15% 소모 · 확정 구출]',
-              hpCostPct: 15, recruit: 'NPC_CLERIC', bond: 2, hpPct: 20, endNode: true
+              label: '맨손으로 가시를 붙잡고 결계를 억지로 찢는다.',
+              hpCostPct: 15, recruit: 'NPC_CLERIC', bond: 2, hpPct: 20, toastMsg: '🤝 상처를 감수하고 [순례 사제 세라]를 구해냈다!', endNode: true
             }
           ]
         }
       }
     },
     7: {
-      nodeId: 7, act: '승(承) · 야영지', title: '모닥불 야영지', startBeat: '7-A', nextNode: 8, isCamp: true,
+      nodeId: 7, location: '모닥불 야영지', title: '모닥불 야영지', startBeat: '7-A', nextNode: 8, isCamp: true,
       beats: {
         '7-A': {
           speaker: '모닥불 야영지', portrait: 'tile_rest',
-          text: '따스한 모닥불 앞에서 숨을 돌린다. (HP +30% 회복 & 전 스킬 횟수 재충전 완료! 동료 교감으로 비기를 전수받으세요.)',
+          text: '타닥거리는 모닥불 앞에서 잠시 숨을 돌린다. 지친 몸과 기력이 서서히 되살아난다.',
           choices: [
-            { label: '💬 [동료 교감] 합류한 동료들과 대화해 유대 각성 및 비기 스킬 습득', action: 'CAMP_BOND_ALL', next: '7-B' },
-            { label: '⚡ [스킬 슬롯 편집] 장착할 스킬 덱을 확인·교체한다.', openModal: 'SKILLS' },
-            { label: '야영을 마치고 화약 냄새 나는 폐가로 출발한다.', endNode: true }
+            { label: '동료들과 대화를 나눈다.', reqHasCompanions: true, action: 'CAMP_BOND_ALL', next: '7-B' },
+            { label: '모닥불 앞에서 홀로 마음을 가다듬는다.', reqNoCompanions: true, action: 'CAMP_SOLO', next: '7-B_SOLO' },
+            { label: '스킬을 정비한다.', openModal: 'SKILLS' },
+            { label: '모닥불을 정리하고 다시 길을 나선다.', endNode: true }
           ]
         },
         '7-B': {
-          speaker: '동료들과의 맹세', portrait: 'tile_special',
-          text: '모닥불 너머로 동료들과 깊은 신뢰를 나누며 새로운 비기를 전수받았다! (합류 동료 전원 [유대 각성] 달성!)',
+          speaker: '모닥불 너머의 다짐', portrait: 'tile_special',
+          text: '서로의 사연을 나누며 깊은 신뢰가 쌓였다. 동료들과 호흡을 맞추다 새로운 기술의 실마리도 떠올랐다.',
           choices: [
-            { label: '⚡ [스킬 슬롯 편집] 새로 배운 스킬을 슬롯에 장착하기', openModal: 'SKILLS' },
-            { label: '성채 외곽 폐가로 출발한다.', endNode: true }
+            { label: '스킬을 정비한다.', openModal: 'SKILLS' },
+            { label: '야영지를 떠나 앞길로 나아간다.', endNode: true }
+          ]
+        },
+        '7-B_SOLO': {
+          speaker: '고요한 밤', portrait: 'tile_rest',
+          text: '홀로 검을 닦으며 호흡을 가다듬었다. 머릿속이 한결 맑아졌다.',
+          choices: [
+            { label: '스킬을 정비한다.', openModal: 'SKILLS' },
+            { label: '야영지를 떠나 앞길로 나아간다.', endNode: true }
           ]
         }
       }
     },
     8: {
-      nodeId: 8, act: '전(轉)', title: '화약 냄새 나는 폐가', startBeat: '8-A', nextNode: 9,
+      nodeId: 8, location: '성채 외곽 폐가', title: '화약 냄새 나는 폐가', startBeat: '8-A', nextNode: 9,
       beats: {
         '8-A': {
           speaker: '연금술사 벡스', portrait: 'npc_alchemist',
-          text: '"오지 마! 바르가스 창고에서 슬쩍한 특제 산성 수레 압력이 지금 터지기 직전이라고!"',
-          passive: { stat: 'INT', target: 6, text: '좌측 냉각 밸브만 먼저 잠그면 폭발을 막을 수 있다! (유리 다이스)', flag: 'VEX_VALVE' },
+          text: '"오지 마! 성채 창고에서 슬쩍한 특제 산성 수레 압력이 지금 터지기 직전이라고!"',
+          passive: { stat: 'INT', target: 6, text: '좌측 냉각 밸브를 먼저 잠그면 폭발을 막을 수 있을 것 같다.', flag: 'VEX_VALVE' },
           choices: [
             {
-              label: '도화선을 뽑고 냉각 밸브를 잠근다 [민첩 · 다이스 7]',
+              label: '도화선을 뽑고 냉각 밸브를 잠근다 [민첩 · 7]',
               check: { stat: 'AGI', target: 7, advFlag: 'VEX_VALVE' },
-              onOk: { reply: '수레가 안정됐다! 감탄한 벡스가 합류하며 [화염 투척술] 스킬과 화염 기름병을 건넸다!', recruit: 'NPC_ALCHEMIST', bond: 2, learnSkill: 'COMMON_FIRE_TOSS', grantItem: 'ITEM_FIRE_OIL', gold: 25, endNode: true },
-              onFail: { reply: '소형 폭발에 놀란 벡스가 추격대로 오인하고 플라스크를 던진다!', hpPct: -10, combatQueue: ['ENEMY_NPC_VEX'], midPopupKey: 'VEX_POP' }
+              onOk: { reply: '수레의 굉음이 멎었다! 감탄한 벡스가 합류하며 화염 투척 요령을 알려주었다.', recruit: 'NPC_ALCHEMIST', bond: 2, learnSkill: 'COMMON_FIRE_TOSS', grantItem: 'ITEM_FIRE_OIL', gold: 25, next: '8-B_RAID' },
+              onFail: { reply: '작은 폭발에 놀란 벡스가 추격대로 오인하고 플라스크를 던진다!', hpPct: -10, combatQueue: ['ENEMY_NPC_VEX'], midPopupKey: 'VEX_POP' }
             },
             {
-              label: '성채 연금 창고 독점권을 대가로 동업을 제안한다 [매력 · 다이스 7]',
+              label: '성채 연금 창고의 전리품을 나누자며 동업을 제안한다 [매력 · 7]',
               check: { stat: 'CHA', target: 7 },
-              onOk: { reply: '"연금 창고 독점?! 크하하, 당장 계약 성사다!" 벡스 합류 & 기절 약병·[화염 투척술] 습득!', recruit: 'NPC_ALCHEMIST', bond: 2, learnSkill: 'COMMON_FIRE_TOSS', grantItem: 'ITEM_STUN_VIAL', endNode: true },
-              onFail: { reply: '"입만 산 도둑놈 아냐?!" 벡스가 약병을 뽑아 든다!', combatQueue: ['ENEMY_NPC_VEX'], midPopupKey: 'VEX_POP' }
+              onOk: { reply: '"연금 창고를 통째로?! 크하하, 당장 계약 성사다!" 벡스가 기꺼이 합류했다.', recruit: 'NPC_ALCHEMIST', bond: 2, learnSkill: 'COMMON_FIRE_TOSS', grantItem: 'ITEM_STUN_VIAL', next: '8-B_RAID' },
+              onFail: { reply: '"입만 산 사기꾼 아냐?!" 벡스가 약병을 뽑아 든다!', combatQueue: ['ENEMY_NPC_VEX'], midPopupKey: 'VEX_POP' }
             }
+          ]
+        },
+        '8-B_RAID': {
+          speaker: '잿빛 징발병', portrait: 'enemy_orc',
+          text: '폐가 문이 거칠게 열리며 성채 수색병이 들이닥쳤다! "도둑놈이 여기 숨어 있었군! 수레째로 압수해라!"',
+          interjections: [{ npc: 'NPC_ALCHEMIST', text: '"타이밍 한 번 기가 막히네! 내 신작 플라스크 성능 시험대로 쓰자고!"' }],
+          choices: [
+            { label: '벡스와 함께 들이닥친 수색병을 막아선다.', combatQueue: ['ENEMY_ASHEN_LEVY'], afterCombatEndNode: true }
           ]
         }
       }
     },
     9: {
-      nodeId: 9, act: '전(轉)', title: '검은 망토의 밀사', startBeat: '9-A', nextNode: 10,
+      nodeId: 9, location: '어두운 갈림길', title: '검은 망토의 밀사', startBeat: '9-A', nextNode: 10,
       beats: {
         '9-A': {
-          speaker: '잿빛 의회의 밀사', portrait: 'enemy_assassin',
+          speaker: '검은 망토의 밀사', portrait: 'enemy_assassin',
           text: '"돌아가시오. 이 묵직한 금화 주머니를 받으면 오늘 밤 피를 볼 일은 없을 거요."',
           interjections: [
             { npc: 'NPC_KNIGHT', text: '"단장님을 저 꼴로 만든 배후다! 절대 거래하지 마라!"' },
             { npc: 'NPC_ARCHER', text: '"돈만 챙기고 입도 열게 만들면 일석이조 아냐?"' }
           ],
           skillTags: {
-            WARD: { label: '[수호 스킬] 밀사의 저주 살기를 튕겨내며 압도한다! (보스 HP 약화 & 영감 +1)', flag: 'KNOWS_COUNCIL', bossWeak: 'BOSS_HP_DOWN', gainToken: 1, learnSkill: 'BARD_DISCORD_NOTE', endNode: true }
+            WARD: { label: '밀사의 음산한 살기를 정면으로 받아넘기며 압도한다.', flag: 'KNOWS_COUNCIL', bossWeak: 'BOSS_HP_DOWN', gainToken: 1, learnSkill: 'BARD_DISCORD_NOTE', toastMsg: '✨ 밀사를 제압하고 결정적 단서를 얻었다!', endNode: true }
           },
           choices: [
             {
-              label: '거절 후 멱살을 잡아 균열석의 약점을 심문한다 [매력 · 다이스 7]',
+              label: '제안을 거절하고 멱살을 잡아 배후를 캐묻는다 [매력 · 7]',
               check: { stat: 'CHA', target: 7 },
-              onOk: { reply: '"가슴 갑주의 공명핵을 깨라…!" 밀사가 기밀을 불고 도주했다! (보스 HP -10%)', flag: 'KNOWS_COUNCIL', bossWeak: 'BOSS_HP_DOWN', endNode: true },
-              onFail: { reply: '밀사가 호위 징발병을 호출하고 어둠 속으로 사라졌다!', bossBuff: 'BOSS_ATK_UP', combatQueue: ['ENEMY_ASHEN_LEVY'], afterCombatEndNode: true }
+              onOk: { reply: '"가슴 갑주의 공명핵을 깨라…!" 밀사가 기밀을 불고 어둠 속으로 도주했다.', flag: 'KNOWS_COUNCIL', bossWeak: 'BOSS_HP_DOWN', endNode: true },
+              onFail: { reply: '밀사가 호위 암살자를 남겨두고 어둠 속으로 사라졌다!', bossBuff: 'BOSS_ATK_UP', combatQueue: ['ENEMY_COUNCIL_AGENT'], afterCombatEndNode: true }
             },
             {
-              label: '금화 주머니를 낚아채고 눈감아준다. (+80G, HP+25% / 보스 공·방 강화)',
-              gold: 80, hpPct: 25, bossBuff: 'BOSS_ARMOR_UP', bossBuff2: 'BOSS_ATK_UP', endNode: true
+              label: '금화 주머니를 받아 들고 못 본 척 지나친다.',
+              gold: 80, hpPct: 25, bossBuff: 'BOSS_ARMOR_UP', bossBuff2: 'BOSS_ATK_UP', toastMsg: '💰 묵직한 금화 주머니(+80G)를 챙기고 자리를 떴다.', endNode: true
             }
           ]
         }
       }
     },
     10: {
-      nodeId: 10, act: '전(轉)', title: '성채 진입로 돌파', startBeat: '10-A', nextNode: 11, levelUpAfter: 4,
+      nodeId: 10, location: '잿빛 성채 성문', title: '성채 진입로 돌파', startBeat: '10-A', nextNode: 11, levelUpAfter: 4,
       beats: {
         '10-A': {
           speaker: '잿빛 성채 정문 앞', portrait: 'tile_story',
-          text: '거대한 철문이 눈앞에 솟아 있다. 정문 공성추 돌파와 배수로 보급고 기습 중 전술을 택하라!',
+          text: '거대한 철문이 눈앞에 솟아 있다. 정면의 공성추와 성벽 아래 어두운 배수로가 눈에 들어온다.',
           itemChoices: {
-            ITEM_CRUSHER_WEDGE: { label: '[파쇄 쐐기 사용] 공성추를 가동해 정문을 박살 낸다! (보스 방어 약화 & 에픽 3d4 무기)', consume: true, bossWeak: 'BOSS_DEF_DOWN', grantEpicWeapon: true, endNode: true },
-            ITEM_FIRE_OIL: { label: '[화염 기름병 투척] 배수로 환기구로 보스 보급고를 폭파한다! (보스 체력·공격 약화)', consume: true, bossWeak: 'BOSS_HP_DOWN', bossWeak2: 'BOSS_ATK_DOWN', endNode: true }
+            ITEM_CRUSHER_WEDGE: { label: '공성추의 빗장 틈을 단숨에 고정해 정문을 밀어붙인다.', consume: true, bossWeak: 'BOSS_DEF_DOWN', grantEpicWeapon: true, toastMsg: '⚔️ 정문을 돌파하고 성채 무기고에서 강력한 무기를 얻었다!', endNode: true },
+            ITEM_FIRE_OIL: { label: '배수로 환기구 너머로 불길을 던져 성채 안쪽을 흔든다.', consume: true, bossWeak: 'BOSS_HP_DOWN', bossWeak2: 'BOSS_ATK_DOWN', toastMsg: '🔥 성채 내부 보급고가 화염에 휩싸였다!', endNode: true }
           },
           skillTags: {
-            FORCE: { label: '[파괴 스킬] 성문 빗장을 단숨에 부순다! (보스 방어 약화 & 에픽 장비)', bossWeak: 'BOSS_DEF_DOWN', grantEpicWeapon: true, endNode: true },
-            TRICK: { label: '[기교 스킬] 그림자처럼 침투해 보급고를 턴다! (보스 체력 약화 & 에픽 장비)', bossWeak: 'BOSS_HP_DOWN', grantEpicWeapon: true, endNode: true }
+            FORCE: { label: '성문 빗장을 일격에 부수고 정면으로 돌파한다.', bossWeak: 'BOSS_DEF_DOWN', grantEpicWeapon: true, toastMsg: '⚡ 성문을 부수고 성채 무기고에서 무기를 확보했다!', endNode: true },
+            TRICK: { label: '그림자처럼 성벽 틈으로 숨어들어 내부를 교란한다.', bossWeak: 'BOSS_HP_DOWN', grantEpicWeapon: true, toastMsg: '⚡ 내부 교란에 성공하고 무기를 확보했다!', endNode: true }
           },
           choices: [
             {
-              label: '정문 공성추 강행 가동 [힘 · 다이스 8]',
+              label: '정문 공성추를 밀어 성문을 돌파한다 [힘 · 8]',
               check: { stat: 'STR', target: 8 },
-              onOk: { reply: '성문이 박살 나며 무기고의 [3d4 에픽 무기]까지 확보했다!', bossWeak: 'BOSS_DEF_DOWN', grantEpicWeapon: true, endNode: true },
-              onFail: { reply: '경보가 울리며 성채 근위병이 막아선다!', bossBuff: 'BOSS_ATK_UP', combatQueue: ['ENEMY_FALLEN_GUARD'], afterCombatEndNode: true }
+              onOk: { reply: '성문이 박살 나며 안쪽 무기고의 명품 무기까지 확보했다!', bossWeak: 'BOSS_DEF_DOWN', grantEpicWeapon: true, endNode: true },
+              onFail: { reply: '경보가 울리며 성채 근위병이 앞을 막아선다!', bossBuff: 'BOSS_ATK_UP', combatQueue: ['ENEMY_FALLEN_GUARD'], afterCombatEndNode: true }
             },
             {
-              label: '배수로 잠입 및 보급고 교란 [민첩 · 다이스 8]',
+              label: '어두운 배수로로 숨어든다 [민첩 · 8]',
               check: { stat: 'AGI', target: 8 },
-              onOk: { reply: '완벽한 잠입으로 보스 보급고를 불태웠다!', bossWeak: 'BOSS_HP_DOWN', endNode: true },
+              onOk: { reply: '들키지 않고 잠입해 성채 내부 보급고를 무력화했다!', bossWeak: 'BOSS_HP_DOWN', endNode: true },
               onFail: { reply: '순찰 중이던 성채 근위병과 정면으로 마주쳤다!', combatQueue: ['ENEMY_FALLEN_GUARD'], afterCombatEndNode: true }
             }
           ]
@@ -745,7 +946,7 @@
       }
     },
     11: {
-      nodeId: 11, act: '결(結) · 보스전', title: '잿빛 성채 옥좌 — 철완의 바르가스', startBeat: '11-A', nextNode: 12,
+      nodeId: 11, location: '잿빛 성채 옥좌', title: '철완의 바르가스', startBeat: '11-A', nextNode: 12,
       beats: {
         '11-A': {
           speaker: '철완의 바르가스', portrait: 'boss_warlord',
@@ -755,29 +956,29 @@
             { npc: 'NPC_CLERIC', text: '"가슴의 균열석을 노리세요! 영혼이 완전히 먹히기 전에요!"' }
           ],
           choices: [
-            { label: '[진실 추궁] "혼자 지하 균열을 막으려던 걸 안다! 이제 그 짐을 내려놓으시오!"', reqFlag: 'VARGAS_TRUTH', next: '11-B' },
-            { label: '[의회 폭로] "잿빛 의회는 이미 당신을 버렸소! 정신 차리시오!"', reqFlag: 'KNOWS_COUNCIL', next: '11-B' },
-            { label: '무기를 겨누고 최후의 결전에 돌입한다!', combatQueue: ['BOSS_VARGAS'], midPopupKey: 'VARGAS_P2', afterCombatEndNode: true }
+            { label: '"혼자 지하 균열을 막으려던 걸 안다! 이제 그 짐을 내려놓으시오!"', reqFlag: 'VARGAS_TRUTH', next: '11-B' },
+            { label: '"잿빛 의회는 이미 당신을 버렸소! 정신 차리시오!"', reqFlag: 'KNOWS_COUNCIL', next: '11-B' },
+            { label: '무기를 겨누고 바르가스와 맞선다.', combatQueue: ['BOSS_VARGAS'], midPopupKey: 'VARGAS_P2', afterCombatEndNode: true }
           ]
         },
         '11-B': {
           speaker: '철완의 바르가스', portrait: 'boss_warlord',
           text: '바르가스의 눈빛이 크게 흔들리며 대검 끝이 처졌다. "…알고 있었나. 그렇다면 네 모든 힘으로 나를 꺾어 증명해라!"',
           choices: [
-            { label: '동료들과 함께 결전에 돌입한다! (보스 공격력 약화 적용)', bossWeak: 'BOSS_ATK_DOWN', combatQueue: ['BOSS_VARGAS'], midPopupKey: 'VARGAS_P2', afterCombatEndNode: true }
+            { label: '무기를 들고 최후의 결전에 돌입한다.', bossWeak: 'BOSS_ATK_DOWN', combatQueue: ['BOSS_VARGAS'], midPopupKey: 'VARGAS_P2', afterCombatEndNode: true }
           ]
         }
       }
     },
     12: {
-      nodeId: 12, act: '결(結) → 제2장', title: '철완의 최후와 북쪽의 봉화', startBeat: '12-A', nextNode: null,
+      nodeId: 12, location: '성채 북쪽 성벽', title: '철완의 최후와 북쪽의 봉화', startBeat: '12-A', nextNode: null,
       beats: {
         '12-A': {
           speaker: '철완의 바르가스', portrait: 'boss_warlord',
           text: '균열석이 부서지며 정신을 되찾은 바르가스가 북쪽을 가리켰다. "고맙다… 하지만 의회의 사자는 이미 북쪽 설원 \'서리 첨탑\'으로 향했다…"',
           interjections: [{ npc: 'NPC_ARCHER', text: '"저기 북쪽 지평선 좀 봐…! 설원 너머에서 두 번째 붉은 빛기둥이 솟아오르고 있어!"' }],
           choices: [
-            { label: '〈깨진 균열석 조각〉을 거두고 제1장을 완수한다! (Lv.4 계승 완료)', finishChapter: true }
+            { label: '깨진 균열석 조각을 거두어 품에 넣는다.', finishChapter: true }
           ]
         }
       }
@@ -785,7 +986,7 @@
   };
 
   // =========================================================================
-  // 4. CORE ENGINE v4.0 (4-Class Passives, Skill Loadout, Helmet 4-Slot, Combat)
+  // 4. CORE ENGINE (Dice, Gear, Derived Stats)
   // =========================================================================
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const randInt = (lo, hi) => Math.floor(Math.random() * (hi - lo + 1)) + lo;
@@ -890,7 +1091,6 @@
     return Math.max(1, Math.round(raw * (20 / (20 + eff))));
   }
 
-  // Generate 4-Slot Gear: WEAPON / HELMET (Ally Luck +1~5%) / ARMOR / ACCESSORY (Enemy Luck -1~5%)
   function generateItem(levelTier = 1, forcedRarity = null, forcedSlot = null) {
     const rRoll = Math.random() * 100;
     const rarity = forcedRarity || (rRoll < 52 ? 'COMMON' : rRoll < 86 ? 'RARE' : 'EPIC');
@@ -912,7 +1112,7 @@
       const hNames = ['강철 투구', '추적자 두건', '깃털 모자', '비전 서클릿'];
       base.def = 1 + Math.floor(levelTier * 0.6);
       const luck = rarity === 'EPIC' ? randInt(3, 5) : rarity === 'RARE' ? randInt(2, 4) : randInt(1, 2);
-      affixes.push({ stat: 'allyLuck', val: luck, label: `아군 큰 눈 +${luck}%` });
+      affixes.push({ stat: 'allyLuck', val: luck, label: `큰 눈 +${luck}%` });
       name = `${pref} ${pickRandom(hNames)}`;
     } else if (slot === 'ARMOR') {
       const aNames = ['판금 흉갑', '가죽 전투복', '전장의 예복'];
@@ -994,7 +1194,6 @@
       if (cnt >= 4 && sd.bonus4) s.setFlags[sd.bonus4] = true;
     }
 
-    // 5-Stat Scaling (Baseline 5)
     s.maxHp += Math.max(0, s.STR - 5) * 5;
     s.atk += Math.floor(Math.max(s.STR, s.AGI, s.INT, s.CHA) * 0.7);
     s.def += Math.floor(s.WIS * 0.5);
@@ -1009,36 +1208,62 @@
   }
 
   // =========================================================================
-  // 5. GAME STATE & INTERACTIVE NARRATIVE / COMBAT CONTROLLERS
+  // 5. GAME STATE & NARRATIVE CONTROLLERS
   // =========================================================================
+  let toastTimer = null;
   const state = {
-    screen: 'CREATE', // CREATE | PLAY | COMPLETE | GAMEOVER
+    screen: 'CREATE',
     allocStats: { STR: 5, AGI: 5, WIS: 5, INT: 5, CHA: 5 },
     allocPool: 7,
     selectedOrigin: 'ORIGIN_EXILED_OATHBEARER',
     nodeId: 2,
+    visitedNodes: [2],
     beatId: '2-A',
     passiveResult: null,
-    pendingCheck: null, // For tie reroll or inspiration reroll!
+    pendingCheck: null,
     outcomeBanner: null,
     tempAdv: false,
     flags: {},
     bossMods: { weakTags: [], buffTags: [] },
-    companions: [], // array of recruited companion IDs
-    bonds: {},      // companionId -> bond score
+    companions: [],
+    bonds: {},
     player: null,
-    sceneMode: 'DIALOGUE', // DIALOGUE | COMBAT | SHOP
+    sceneMode: 'DIALOGUE',
     combat: null,
     shop: null,
-    modal: null, // null | INVENTORY | SKILLS | POUCH | LEVELUP | MAP | BAG_OVERFLOW
+    shopNotice: null,
+    lastPurchasedKey: null,
+    modal: null,
     overflowItem: null,
     lastDiceAnim: null,
     floatingDmg: null,
+    playerFloating: null,
+    npcCutin: null,
     shakeTarget: null,
     isRollingDice: false,
     combatBusy: false,
-    lastEquippedSlot: null
+    lastEquippedSlot: null,
+    toast: null
   };
+
+  function showToast(msg, tone = 'ok') {
+    state.toast = { msg, tone };
+    if (toastTimer) clearTimeout(toastTimer);
+    const frame = document.getElementById('phoneFrame');
+    if (frame) {
+      const old = frame.querySelector('.toast-banner');
+      if (old) old.remove();
+      const div = document.createElement('div');
+      div.className = `toast-banner ${tone === 'warn' ? 'warn' : tone === 'info' ? 'info' : tone === 'gold' ? 'gold' : ''}`;
+      div.textContent = msg;
+      frame.appendChild(div);
+    }
+    toastTimer = setTimeout(() => {
+      state.toast = null;
+      const el = document.querySelector('#phoneFrame .toast-banner');
+      if (el) el.remove();
+    }, 2400);
+  }
 
   function adjustCreateStat(stat, delta) {
     const cur = state.allocStats[stat];
@@ -1056,6 +1281,9 @@
     state.bossMods = { weakTags: [], buffTags: [] };
     state.companions = [];
     state.bonds = {};
+    state.visitedNodes = [2];
+    state.npcCutin = null;
+    state.shopNotice = null;
     state.player = {
       level: 1,
       freeStatPts: 0,
@@ -1063,16 +1291,17 @@
       originId: og.id,
       stats: { ...state.allocStats },
       hp: 95,
+      sp: BASE_MAX_SP,
+      maxSp: BASE_MAX_SP,
       gold: 45,
       fateTokens: 1,
       extraShopDisc: 0,
       learnedSkills: ['COMMON_HEAVY_STRIKE'],
       equippedSkills: ['COMMON_HEAVY_STRIKE'],
-      skillUsed: {},
       consumables: [og.startItem, 'ITEM_RED_HERB'],
       equipment: {
         WEAPON: { uid: 'ST_W', name: '서약단 제식 검 [1d6]', slot: 'WEAPON', rarity: 'COMMON', dice: '1d6', base: { atk: 3 }, affixes: [{ stat: 'STR', val: 1, label: '힘 +1' }], price: 20 },
-        HELMET: { uid: 'ST_H', name: '여행자의 가죽 두건', slot: 'HELMET', rarity: 'COMMON', base: { def: 1 }, affixes: [{ stat: 'allyLuck', val: 1, label: '아군 큰 눈 +1%' }], price: 20 },
+        HELMET: { uid: 'ST_H', name: '여행자의 가죽 두건', slot: 'HELMET', rarity: 'COMMON', base: { def: 1 }, affixes: [{ stat: 'allyLuck', val: 1, label: '큰 눈 +1%' }], price: 20 },
         ARMOR: { uid: 'ST_A', name: '회색 서약단 외투', slot: 'ARMOR', rarity: 'COMMON', base: { def: 3, maxHp: 8 }, affixes: [{ stat: 'def', val: 1, label: '방어력 +1' }], price: 20 },
         ACCESSORY: null
       },
@@ -1086,17 +1315,32 @@
 
   function enterNode(nId) {
     state.nodeId = nId;
+    if (!state.visitedNodes.includes(nId)) state.visitedNodes.push(nId);
     const node = CHAPTER_NODES[nId];
     state.sceneMode = 'DIALOGUE';
     state.outcomeBanner = null;
     state.pendingCheck = null;
     state.lastDiceAnim = null;
+    state.npcCutin = null;
+    state.shopNotice = null;
 
     if (node.isCamp) {
       const d = computeDerived(state.player);
       state.player.hp = Math.min(d.maxHp, state.player.hp + Math.round(d.maxHp * 0.30));
-      state.player.skillUsed = {}; // Recharge all skills at Campfire!
+      state.player.sp = state.player.maxSp;
+      enterBeat(node.startBeat);
+      showToast(`🔥 모닥불 휴식 완료! 체력 +30% · 기력 모두 회복 (${state.player.sp}/${state.player.maxSp})`, 'gold');
+      return;
     }
+
+    if (node.isShop && state.player.sp < state.player.maxSp) {
+      const before = state.player.sp;
+      state.player.sp = Math.min(state.player.maxSp, state.player.sp + 2);
+      enterBeat(node.startBeat);
+      showToast(`⚡ 쉼터에서 숨을 돌려 기력을 회복했다! (${before} → ${state.player.sp}/${state.player.maxSp})`, 'info');
+      return;
+    }
+
     enterBeat(node.startBeat);
   }
 
@@ -1117,15 +1361,18 @@
     render();
   }
 
-  function learnNewSkill(skillId) {
-    if (!skillId || !SKILLS[skillId]) return;
+  function learnNewSkill(skillId, silent = false) {
+    if (!skillId || !SKILLS[skillId]) return false;
     if (!state.player.learnedSkills.includes(skillId)) {
       state.player.learnedSkills.push(skillId);
       const maxSl = getMaxSkillSlots(state.player);
       if (state.player.equippedSkills.length < maxSl) {
         state.player.equippedSkills.push(skillId);
       }
+      if (!silent) showToast(`⚡ 새로운 스킬 [${SKILLS[skillId].name}] 습득!`, 'info');
+      return true;
     }
+    return false;
   }
 
   function triggerLevelUp(targetLv) {
@@ -1135,6 +1382,7 @@
     state.player.freeStatPts += pts;
     const d = computeDerived(state.player);
     state.player.hp = Math.min(d.maxHp, state.player.hp + 12);
+    state.player.sp = state.player.maxSp;
     if (pts > 0) state.modal = 'LEVELUP';
   }
 
@@ -1143,10 +1391,10 @@
     state.player.classId = clsId;
     state.player.level = Math.max(3, state.player.level);
     if (state.player.stats[cls.recStat] >= 7) state.player.stats[cls.recStat] += 1;
-    for (const sk of cls.grantSkills) learnNewSkill(sk);
+    for (const sk of cls.grantSkills) learnNewSkill(sk, true);
     const d = computeDerived(state.player);
     state.player.hp = Math.min(d.maxHp, state.player.hp + 14);
-    state.player.skillUsed = {};
+    state.player.sp = state.player.maxSp;
   }
 
   function grantPlayerItem(item) {
@@ -1159,8 +1407,8 @@
     }
   }
 
-  function hasEquippedTag(tag) {
-    return state.player.equippedSkills.find(sid => SKILLS[sid]?.tag === tag && !state.player.skillUsed[sid]);
+  function findEquippedSkillByTag(tag) {
+    return state.player.equippedSkills.find(sid => SKILLS[sid]?.tag === tag) || null;
   }
 
   function animateDice(diceType, values, label, highlight, isEnemy, adv, cb) {
@@ -1199,7 +1447,7 @@
     if (fx.hpPct) state.player.hp = clamp(state.player.hp + Math.round(d.maxHp * (fx.hpPct / 100)), 1, d.maxHp);
     if (fx.gainToken) state.player.fateTokens = Math.min(d.maxTokens, state.player.fateTokens + fx.gainToken);
     if (fx.grantItem) state.player.consumables.push(fx.grantItem);
-    if (fx.learnSkill) learnNewSkill(fx.learnSkill);
+    if (fx.learnSkill) learnNewSkill(fx.learnSkill, !!fx.toastMsg);
     if (fx.grantRareWeapon) grantPlayerItem(generateItem(state.player.level, 'RARE', 'WEAPON'));
     if (fx.grantEpicWeapon) grantPlayerItem(generateItem(state.player.level, 'EPIC', 'WEAPON'));
     if (fx.recruit && !state.companions.includes(fx.recruit)) {
@@ -1213,11 +1461,18 @@
 
     if (fx.action === 'CAMP_BOND_ALL') {
       for (const cid of state.companions) state.bonds[cid] = Math.max(2, (state.bonds[cid] || 0) + 2);
-      if (state.player.classId === 'WARRIOR') learnNewSkill('WARRIOR_IRON_WILL');
-      if (state.player.classId === 'ROGUE') learnNewSkill('ROGUE_EXPOSE');
-      if (state.player.classId === 'SORCERER') learnNewSkill('SORCERER_MIRROR_IMAGE');
-      if (state.player.classId === 'BARD') learnNewSkill('BARD_DISCORD_NOTE');
-      learnNewSkill('COMMON_WAR_SHOUT');
+      if (state.player.classId === 'WARRIOR') learnNewSkill('WARRIOR_IRON_WILL', true);
+      if (state.player.classId === 'ROGUE') learnNewSkill('ROGUE_EXPOSE', true);
+      if (state.player.classId === 'SORCERER') learnNewSkill('SORCERER_MIRROR_IMAGE', true);
+      if (state.player.classId === 'BARD') learnNewSkill('BARD_DISCORD_NOTE', true);
+      learnNewSkill('COMMON_WAR_SHOUT', true);
+      showToast('✨ 동료들과의 유대가 깊어지고 새로운 기술을 깨우쳤다!', 'gold');
+    } else if (fx.action === 'CAMP_SOLO') {
+      state.player.hp = Math.min(d.maxHp, state.player.hp + Math.round(d.maxHp * 0.15));
+      learnNewSkill('COMMON_WAR_SHOUT', true);
+      showToast('🔥 마음을 가다듬어 체력과 새로운 기술을 얻었다!', 'gold');
+    } else if (fx.toastMsg) {
+      showToast(fx.toastMsg, 'ok');
     }
 
     if (fx.openModal) { state.modal = fx.openModal; render(); return; }
@@ -1265,9 +1520,12 @@
 
     if (mode === 'SKILL_TAG') {
       const tag = idx;
-      const sid = hasEquippedTag(tag);
-      if (!sid) return;
-      state.player.skillUsed[sid] = true;
+      const sid = findEquippedSkillByTag(tag);
+      if (!sid || state.player.sp <= 0) {
+        showToast('⚡ 기력이 부족합니다! 휴식이나 정비로 회복하세요.', 'warn');
+        return;
+      }
+      state.player.sp = Math.max(0, state.player.sp - 1);
       applyEffectPayload(beat.skillTags[tag]);
       return;
     }
@@ -1299,7 +1557,7 @@
     const shownVals = hasAdv ? [r1, r2] : [r1];
 
     if (!isTieRetry && total === target) {
-      animateDice('1d6', shownVals, `동률! (${total} = 다이스 ${target})`, true, false, hasAdv, () => {
+      animateDice('1d6', shownVals, `동률! (${total} = ${target})`, true, false, hasAdv, () => {
         state.pendingCheck = { ch, status: 'TIE', target };
         render();
       });
@@ -1325,7 +1583,7 @@
   }
 
   // =========================================================================
-  // 6. COMBAT ENGINE v4.0 (4-Class Passives, Mid-Combat Popups, Consumables)
+  // 6. COMBAT ENGINE v4.1 (SP Skills, All-Battle Ally Support + Visual Cut-ins)
   // =========================================================================
   function startCombatQueue(enemyIds, opts = {}) {
     const queue = [...enemyIds];
@@ -1346,7 +1604,7 @@
       const atkUp = Math.min(3, state.bossMods.buffTags.filter(t => t === 'BOSS_ATK_UP').length);
       const armUp = Math.min(3, state.bossMods.buffTags.filter(t => t === 'BOSS_ARMOR_UP').length);
       minions = Math.min(2, state.bossMods.buffTags.filter(t => t === 'BOSS_ADD_MINION').length);
-      maxHp = Math.max(40, Math.round(maxHp * (1 - hpDown * 0.1)));
+      maxHp = Math.max(45, Math.round(maxHp * (1 - hpDown * 0.1)));
       def = Math.max(0, def - defDown * 3 + armUp * 3);
       w = Math.max(2, w - atkDown * 2 + atkUp * 2);
     }
@@ -1356,6 +1614,9 @@
 
     state.sceneMode = 'COMBAT';
     state.lastDiceAnim = null;
+    state.npcCutin = null;
+    state.floatingDmg = null;
+    state.playerFloating = null;
     state.combat = {
       enemy: { ...tpl, hp: maxHp, maxHp, w, def, minions, stunTurns: 0, shatterTurns: 0, burnTurns: 0, poisonTurns: 0 },
       remainingQueue,
@@ -1365,7 +1626,7 @@
       turnAtkBonus: playerFirst ? 1 : 0,
       turnDefBonus: playerFirst ? 0 : 1,
       activeOwner: playerFirst ? 'PLAYER' : 'ENEMY',
-      stealthCloakReady: state.player.classId === 'ROGUE', // Rogue Passive #2: 1st hit 100% dodge!
+      stealthCloakReady: state.player.classId === 'ROGUE',
       forceCritNext: !!opts.firstStrikeCrit || !!d.setFlags.sovereign,
       enemyGuaranteedCrit: false,
       battleCryNext: false,
@@ -1377,13 +1638,14 @@
       tempEvaBonus: 0,
       shieldPct: 0,
       guardFumbleUsed: false,
-      clericUsed: false,
-      alchUsed: false,
+      clericHealsLeft: tpl.kind === 'BOSS' ? 2 : 1,
+      clericBlessUsed: false,
+      alchAcidUsed: false,
       popupTriggered: false,
       activePopup: null,
       victory: false,
       lootItem: null,
-      logs: [`🎲 선후턴 [${pInit} vs ${eInit}] → ${playerFirst ? '플레이어 선턴(공+1)' : '플레이어 후턴(방+1)'}`]
+      logs: [`🎲 선후턴 [${pInit} vs ${eInit}] → ${playerFirst ? '플레이어 선턴 (공+1)' : '플레이어 후턴 (방+1)'}`]
     };
 
     if (!playerFirst) {
@@ -1439,10 +1701,12 @@
     if (key === 'LOREN_POP') {
       if (choiceKey === 'RECRUIT') {
         state.companions.push('NPC_KNIGHT'); state.bonds.NPC_KNIGHT = 1;
-        learnNewSkill('COMMON_WAR_SHOUT');
+        learnNewSkill('COMMON_WAR_SHOUT', true);
         if (state.bossMods.weakTags.length < 3) state.bossMods.weakTags.push('BOSS_DEF_DOWN');
+        showToast('🤝 [방랑 기사 로렌]이 동료로 합류했다!', 'gold');
       } else {
         state.player.gold += 35;
+        showToast('💰 금화 35G를 회수하고 길을 나섰다.', 'info');
       }
       finishCurrentNode();
       return;
@@ -1454,25 +1718,33 @@
         if (idx !== -1) state.player.consumables.splice(idx, 1);
         state.companions.push('NPC_ARCHER'); state.bonds.NPC_ARCHER = 2;
         state.player.consumables.push('ITEM_SMOKE_POWDER');
+        showToast('🤝 [숲의 사수 리아]가 오해를 풀고 동료로 합류했다!', 'gold');
         finishCurrentNode(); return;
       }
       if (choiceKey === 'PERSUADE') {
         const d = computeDerived(state.player);
         const ok = (rollDie(6, d.allyLuck) + Math.floor(d.CHA / 2) + (state.player.classId === 'BARD' ? 1 : 0)) >= 7;
-        if (ok) { state.companions.push('NPC_ARCHER'); state.bonds.NPC_ARCHER = 1; }
-        else if (state.bossMods.buffTags.length < 3) state.bossMods.buffTags.push('BOSS_ATK_UP');
+        if (ok) {
+          state.companions.push('NPC_ARCHER'); state.bonds.NPC_ARCHER = 1;
+          showToast('🤝 설득 성공! [숲의 사수 리아]가 합류했다!', 'gold');
+        } else {
+          if (state.bossMods.buffTags.length < 3) state.bossMods.buffTags.push('BOSS_ATK_UP');
+          showToast('리아는 끝내 마음을 열지 않고 숲 속으로 사라졌다.', 'warn');
+        }
         finishCurrentNode(); return;
       }
-      render(); return; // CONTINUE fighting
+      render(); return;
     }
 
     if (key === 'VEX_POP') {
       if (choiceKey === 'RECRUIT') {
         state.companions.push('NPC_ALCHEMIST'); state.bonds.NPC_ALCHEMIST = 1;
-        learnNewSkill('COMMON_FIRE_TOSS');
+        learnNewSkill('COMMON_FIRE_TOSS', true);
         state.player.consumables.push('ITEM_FIRE_OIL');
+        showToast('🤝 [연금술사 벡스]가 동료로 합류했다!', 'gold');
       } else {
         state.player.gold += 30;
+        showToast('💰 화약을 압수하고 30G를 챙겼다.', 'info');
       }
       finishCurrentNode();
       return;
@@ -1483,10 +1755,12 @@
         const idx = state.player.consumables.indexOf('ITEM_HOLY_WATER');
         if (idx !== -1) state.player.consumables.splice(idx, 1);
         cb.enemy.hp = Math.max(1, cb.enemy.hp - 15);
-        cLog(`✨ [정화의 성수] 균열석 폭주 억제 & 고정 피해 -15 HP!`);
+        state.shakeTarget = 'enemy';
+        state.floatingDmg = { text: '-15', color: '#7dd3fc' };
+        cLog(`✨ 정화의 물결이 폭주를 억눌렀다! [-15 HP]`);
       } else {
         cb.enemy.dice = '3d4';
-        cLog(`💢 [바르가스 2페이즈 각성!] 보스 다이스가 3d4로 강화되었다!`);
+        cLog(`💢 바르가스의 균열석이 폭주하며 공격이 거세졌다!`);
       }
       render();
     }
@@ -1494,10 +1768,15 @@
 
   function useEquippedCombatSkill(sid) {
     const cb = state.combat;
-    if (!cb || cb.victory || state.combatBusy || state.isRollingDice || state.player.skillUsed[sid]) return;
+    if (!cb || cb.victory || cb.activePopup || state.combatBusy || state.isRollingDice) return;
+    if (state.player.sp <= 0) {
+      showToast('⚡ 기력이 부족합니다!', 'warn');
+      return;
+    }
     const sk = SKILLS[sid];
     if (!sk) return;
-    state.player.skillUsed[sid] = true;
+
+    state.player.sp = Math.max(0, state.player.sp - 1);
     const d = computeDerived(state.player);
     const amp = d.setFlags.skillAmp20 ? 1.2 : 1.0;
     const isSorcererDouble = state.player.classId === 'SORCERER' && ['FORCE', 'ROAR', 'MIND', 'TRICK'].includes(sk.tag);
@@ -1506,67 +1785,69 @@
       cb.enemy.hp = Math.max(0, cb.enemy.hp - dmgVal);
       state.shakeTarget = 'enemy';
       state.floatingDmg = { text: `-${dmgVal}`, color: '#fcd34d' };
-      cLog(`⚡ [${label}] → [${cb.enemy.name}] -${dmgVal} HP!`);
+      cLog(`⚡ [${label}] → [${cb.enemy.name}] -${dmgVal} HP`);
     };
 
     if (sid === 'COMMON_HEAVY_STRIKE') {
       cb.enemy.shatterTurns = 2;
       const dmg = Math.round((rollDie(4, d.allyLuck) + 2) * amp);
       applyHit(dmg, '강타 돌파');
-      if (isSorcererDouble && cb.enemy.hp > 0) applyHit(Math.max(1, Math.round(dmg * 0.6)), '더블 캐스팅 메아리');
+      if (isSorcererDouble && cb.enemy.hp > 0) applyHit(Math.max(1, Math.round(dmg * 0.6)), '더블 캐스팅');
     } else if (sid === 'COMMON_FIRST_AID') {
       const heal = Math.round(d.maxHp * 0.22);
       state.player.hp = Math.min(d.maxHp, state.player.hp + heal);
+      state.playerFloating = { text: `+${heal} HP`, color: '#34d399' };
       cLog(`💚 [응급 지혈] +${heal} HP 회복!`);
     } else if (sid === 'COMMON_SAND_TOSS') {
-      cb.tempEvaBonus = 35; cLog(`💨 [모래 뿌리기] 이번 턴 회피율 +35%!`);
+      cb.tempEvaBonus = 35; cLog(`💨 [모래 뿌리기] 이번 턴 회피율 +35%`);
     } else if (sid === 'COMMON_WAR_SHOUT') {
-      cb.turnAtkBonus += 4; cLog(`🔥 [전장의 기합] 공격 가중치 +4!`);
+      cb.turnAtkBonus += 4; cLog(`🔥 [전장의 기합] 공격 가중치 +4`);
     } else if (sid === 'COMMON_WEAK_SIGHT') {
-      cb.weakSightNext = true; cLog(`🎯 [약점 통찰] 다음 공격 적 방어력 50% 무시!`);
+      cb.weakSightNext = true; cLog(`🎯 [약점 통찰] 다음 공격 적 방어 50% 무시`);
     } else if (sid === 'COMMON_FIRE_TOSS') {
       cb.enemy.burnTurns = 2;
       const dmg = Math.round((rollDie(6, d.allyLuck) + 2) * amp);
       applyHit(dmg, '화염 투척술');
-      if (isSorcererDouble && cb.enemy.hp > 0) applyHit(Math.max(1, Math.round(dmg * 0.6)), '더블 캐스팅 화염');
+      if (isSorcererDouble && cb.enemy.hp > 0) applyHit(Math.max(1, Math.round(dmg * 0.6)), '더블 캐스팅');
     } else if (sid === 'WARRIOR_BATTLE_CRY') {
       cb.battleCryNext = true; cLog(`🔥 [전투의 함성] 다음 공격 피해 2배!`);
     } else if (sid === 'WARRIOR_SHATTER_BLOW') {
       cb.enemy.shatterTurns = 3;
       applyHit(Math.round((rollDie(6, d.allyLuck) + Math.floor(d.STR / 2)) * amp), '분쇄 일격');
     } else if (sid === 'WARRIOR_IRON_WILL') {
-      cb.ironWillTurns = 2; cLog(`🛡️ [강철의 의지] 2턴간 피해 -50% & 펌블 무시!`);
+      cb.ironWillTurns = 2; cLog(`🛡️ [강철의 의지] 2턴간 피해 -50%`);
     } else if (sid === 'ROGUE_SHADOW_STEP') {
-      cb.tempEvaBonus = 100; cb.forceCritNext = true; cLog(`🌑 [그림자 밟기] 확정 회피 + 다음 공격 크리티컬!`);
+      cb.tempEvaBonus = 100; cb.forceCritNext = true; cLog(`🌑 [그림자 밟기] 확정 회피 + 다음 크리티컬!`);
     } else if (sid === 'ROGUE_VENOM_BLADE') {
       cb.enemy.poisonTurns = 3;
       applyHit(rollDie(4, d.allyLuck) + 2, '맹독 칼날');
     } else if (sid === 'ROGUE_EXPOSE') {
-      cb.exposeAll = true; cLog(`🎯 [급소 해부] 적 회피 0% & 방어 40% 무시!`);
+      cb.exposeAll = true; cLog(`🎯 [급소 해부] 적 회피 0% & 방어 40% 무시`);
     } else if (sid === 'BARD_SIREN_CHORD') {
       if (cb.enemy.kind === 'BOSS') cb.enemy.w = Math.max(2, cb.enemy.w - 3);
       else cb.enemy.stunTurns = 1;
-      cLog(`🎵 [매혹의 선율] 적 제압 효과 발동!`);
+      cLog(`🎵 [매혹의 선율] 적 제압 발동!`);
     } else if (sid === 'BARD_HEROIC_ANTHEM') {
-      cb.anthemTurns = 3; cLog(`🎵 [영웅의 찬가] 3턴간 공·방 +3 & 큰 눈 +3%!`);
+      cb.anthemTurns = 3; cLog(`🎵 [영웅의 찬가] 3턴간 공·방 +3 & 큰 눈 +3%`);
     } else if (sid === 'BARD_DISCORD_NOTE') {
       cb.sleightMin = true;
       applyHit(rollDie(6, d.allyLuck) + 2, '불협화음 파열');
     } else if (sid === 'SORCERER_ARCANE_BARRAGE') {
       const hit1 = Math.round((rollDie(4, d.allyLuck) + rollDie(4, d.allyLuck) + Math.floor(d.INT * 0.8)) * amp);
       applyHit(hit1, '비전 연사 1타');
-      if (cb.enemy.hp > 0) applyHit(Math.max(2, Math.round(hit1 * 0.6)), '더블 캐스팅 비전 연사 2타');
+      if (cb.enemy.hp > 0) applyHit(Math.max(2, Math.round(hit1 * 0.6)), '더블 캐스팅 2타');
     } else if (sid === 'SORCERER_FATE_WARP') {
-      cb.forceCritNext = true; cLog(`🔮 [운명 왜곡] 다음 공격 확정 크리티컬 보정!`);
+      cb.forceCritNext = true; cLog(`🔮 [운명 왜곡] 다음 공격 확정 크리티컬!`);
     } else if (sid === 'SORCERER_MIRROR_IMAGE') {
       cb.tempEvaBonus = 100;
       applyHit(6, '환영 폭발 1타');
-      if (cb.enemy.hp > 0) applyHit(4, '더블 캐스팅 환영 2타');
+      if (cb.enemy.hp > 0) applyHit(4, '더블 캐스팅 2타');
     }
 
     if (cb.enemy.hp <= 0) handleCombatWin();
     else checkMidCombatPopupTrigger(false);
     render();
+    setTimeout(() => { state.floatingDmg = null; state.playerFloating = null; }, 750);
   }
 
   function useConsumableItem(itemId) {
@@ -1579,12 +1860,19 @@
       state.player.consumables.splice(idx, 1);
       const heal = Math.round(d.maxHp * 0.30);
       state.player.hp = Math.min(d.maxHp, state.player.hp + heal);
-      if (cb) cLog(`🧪 [붉은 약초 탕약] +${heal} HP 회복!`);
+      if (cb) {
+        state.playerFloating = { text: `+${heal} HP`, color: '#34d399' };
+        cLog(`🧪 [붉은 약초 탕약] +${heal} HP 회복!`);
+      } else {
+        showToast(`💚 [붉은 약초 탕약] 체력 +${heal} 회복!`, 'ok');
+      }
     } else if (cb && state.sceneMode === 'COMBAT') {
       state.player.consumables.splice(idx, 1);
       if (itemId === 'ITEM_HOLY_WATER') {
         const dmg = cb.enemy.undead || cb.enemy.kind === 'BOSS' ? 14 : 8;
         cb.enemy.hp = Math.max(0, cb.enemy.hp - dmg);
+        state.shakeTarget = 'enemy';
+        state.floatingDmg = { text: `-${dmg}`, color: '#7dd3fc' };
         cLog(`✨ [정화의 성수] -${dmg} 고정 피해!`);
       } else if (itemId === 'ITEM_CRUSHER_WEDGE') {
         cb.enemy.def = Math.max(0, cb.enemy.def - 4);
@@ -1602,6 +1890,179 @@
     }
     state.modal = null;
     render();
+  }
+
+  // Sequential Visual Cut-in Engine for Allied NPCs (ALL Combats: Normal, Elite, Boss!)
+  function runCompanionSupportPhase(phase, onDone) {
+    const cb = state.combat;
+    if (!cb || cb.victory || cb.activePopup) { onDone(); return; }
+    const e = cb.enemy;
+    const d = computeDerived(state.player);
+    const activeAllies = state.companions.filter(cid => cid !== e.npcId);
+    if (activeAllies.length === 0) { onDone(); return; }
+
+    const isBoss = e.kind === 'BOSS';
+    const actions = [];
+
+    if (phase === 'OFFENSE' && e.hp > 0) {
+      const hasLoren = activeAllies.includes('NPC_KNIGHT');
+      for (const cid of activeAllies) {
+        const cp = COMPANIONS[cid];
+        const awakened = (state.bonds[cid] || 0) >= 2;
+        const mult = d.npcChaMult * (awakened ? 1.3 : 1.0);
+
+        if (cid === 'NPC_KNIGHT' && cb.turn % 2 === 1) {
+          const baseDmg = isBoss ? 8 : 6;
+          const dmg = Math.max(4, Math.round(baseDmg * mult));
+          const shield = awakened ? 60 : 45;
+          actions.push({
+            npcId: cid,
+            line: pickRandom(cp.lines),
+            effectText: `⚔️ 적에게 ${dmg} 피해 · 다음 피격 ${shield}% 방패 흡수`,
+            run: () => {
+              e.hp = Math.max(0, e.hp - dmg);
+              cb.shieldPct = Math.max(cb.shieldPct, shield);
+              state.shakeTarget = 'enemy';
+              state.floatingDmg = { text: `-${dmg}`, color: cp.color };
+              cLog(`🛡️ [${cp.short}] 방패 반격 -${dmg} HP & 피해 ${shield}% 흡수`);
+            }
+          });
+        } else if (cid === 'NPC_ARCHER' && ((hasLoren ? cb.turn % 2 === 0 : cb.turn % 2 === 1))) {
+          const baseDmg = isBoss ? 10 : 7;
+          const dmg = Math.max(5, Math.round(baseDmg * mult));
+          actions.push({
+            npcId: cid,
+            line: pickRandom(cp.lines),
+            effectText: e.minions > 0 ? `🏹 보스 호위병 즉결 저격!` : `🏹 방어 무시 사격 ${dmg} 피해${awakened ? ' · 회피 봉쇄' : ''}`,
+            run: () => {
+              if (awakened) e.eva = 0;
+              if (e.minions > 0) {
+                e.minions--;
+                state.shakeTarget = 'enemy';
+                state.floatingDmg = { text: '저격!', color: cp.color };
+                cLog(`🏹 [${cp.short}] 적 호위병 처치!`);
+              } else {
+                e.hp = Math.max(0, e.hp - dmg);
+                state.shakeTarget = 'enemy';
+                state.floatingDmg = { text: `-${dmg}`, color: cp.color };
+                cLog(`🏹 [${cp.short}] 정밀 사격 -${dmg} HP`);
+              }
+            }
+          });
+        } else if (cid === 'NPC_ALCHEMIST' && (!cb.alchAcidUsed || (cb.turn > 1 && cb.turn % 3 === 1))) {
+          const isFirst = !cb.alchAcidUsed;
+          const defDrop = isBoss ? (awakened ? 6 : 4) : (awakened ? 4 : 3);
+          const dmg = Math.max(4, Math.round((isBoss ? 6 : 5) * mult));
+          actions.push({
+            npcId: cid,
+            line: pickRandom(cp.lines),
+            effectText: isFirst ? `🧪 산성탄 투척! 방어 -${defDrop} & 화상` : `🔥 화염 플라스크 ${dmg} 피해 & 화상`,
+            run: () => {
+              if (isFirst) {
+                cb.alchAcidUsed = true;
+                e.def = Math.max(0, e.def - defDrop);
+                e.burnTurns = Math.max(e.burnTurns, awakened ? 3 : 2);
+                e.hp = Math.max(0, e.hp - Math.round(dmg * 0.7));
+                state.shakeTarget = 'enemy';
+                state.floatingDmg = { text: `방어-${defDrop}`, color: cp.color };
+                cLog(`🧪 [${cp.short}] 산성탄으로 방어 -${defDrop} & 화상!`);
+              } else {
+                e.hp = Math.max(0, e.hp - dmg);
+                e.burnTurns = Math.max(e.burnTurns, 2);
+                state.shakeTarget = 'enemy';
+                state.floatingDmg = { text: `-${dmg}`, color: cp.color };
+                cLog(`🔥 [${cp.short}] 화염병 -${dmg} HP & 화상!`);
+              }
+            }
+          });
+        } else if (cid === 'NPC_CLERIC' && cb.turn === 2 && !cb.clericBlessUsed && state.player.hp > d.maxHp * 0.65) {
+          const dmg = Math.max(4, Math.round(5 * mult));
+          actions.push({
+            npcId: cid,
+            line: pickRandom(cp.blessLines),
+            effectText: `✨ 성광의 축복! 적에게 ${dmg} 피해 · 방어 +2`,
+            run: () => {
+              cb.clericBlessUsed = true;
+              cb.turnDefBonus += 2;
+              e.hp = Math.max(0, e.hp - dmg);
+              state.shakeTarget = 'enemy';
+              state.floatingDmg = { text: `-${dmg}`, color: cp.color };
+              cLog(`✨ [${cp.short}] 성광 지원 -${dmg} HP & 방어 +2`);
+            }
+          });
+        }
+      }
+    } else if (phase === 'HEAL') {
+      if (activeAllies.includes('NPC_CLERIC') && cb.clericHealsLeft > 0 && state.player.hp <= d.maxHp * 0.65) {
+        const cp = COMPANIONS.NPC_CLERIC;
+        const awakened = (state.bonds.NPC_CLERIC || 0) >= 2;
+        const heal = Math.round(d.maxHp * (awakened ? 0.32 : 0.24) * d.npcChaMult);
+        actions.push({
+          npcId: 'NPC_CLERIC',
+          line: pickRandom(cp.healLines),
+          effectText: `💚 치유의 기도! 체력 +${heal} HP 회복`,
+          run: () => {
+            cb.clericHealsLeft--;
+            state.player.hp = Math.min(d.maxHp, state.player.hp + heal);
+            state.playerFloating = { text: `+${heal} HP`, color: '#34d399' };
+            cLog(`✨ [${cp.short}] 치유의 기도 +${heal} HP 회복!`);
+          }
+        });
+      }
+    }
+
+    if (actions.length === 0) { onDone(); return; }
+
+    let idx = 0;
+    const playNext = () => {
+      if (!state.combat || cb.victory || cb.activePopup) {
+        state.npcCutin = null;
+        onDone();
+        return;
+      }
+      if (idx >= actions.length || (phase === 'OFFENSE' && e.hp <= 0)) {
+        state.npcCutin = null;
+        state.floatingDmg = null;
+        state.playerFloating = null;
+        render();
+        onDone();
+        return;
+      }
+      const act = actions[idx++];
+      const cp = COMPANIONS[act.npcId];
+      cb.activeOwner = 'ALLY';
+      state.lastDiceAnim = null;
+      state.npcCutin = {
+        npcId: act.npcId,
+        name: cp.name,
+        spriteKey: cp.spriteKey,
+        color: cp.color,
+        line: act.line,
+        effectText: act.effectText
+      };
+      act.run();
+      render();
+
+      setTimeout(() => {
+        state.floatingDmg = null;
+        state.playerFloating = null;
+        if (checkMidCombatPopupTrigger(false)) {
+          state.npcCutin = null;
+          state.combatBusy = false;
+          render();
+          return;
+        }
+        if (e.hp <= 0) {
+          state.npcCutin = null;
+          handleCombatWin();
+          state.combatBusy = false;
+          render();
+          return;
+        }
+        playNext();
+      }, 1150);
+    };
+    playNext();
   }
 
   function performPlayerAttack() {
@@ -1636,12 +2097,12 @@
         e.hp = Math.max(0, e.hp - dmg);
         state.shakeTarget = 'enemy';
         state.floatingDmg = { text: `-${dmg}!!`, color: '#facc15' };
-        cLog(`[플레이어] 의 ${atkRes.actionName} ! → [${e.name}] -${dmg} HP 데미지를 입었다!`);
+        cLog(`[플레이어] ${atkRes.actionName} → [${e.name}] -${dmg} HP!`);
       } else if (atkRes.tag === 'FUMBLE') {
         cb.enemyGuaranteedCrit = true;
-        cLog(`[플레이어] 의 펌블 다이스! → 빈틈 노출(다음 적 공격 크리티컬 배율)!`);
+        cLog(`[플레이어] 펌블 다이스! 빈틈이 노출되었다!`);
       } else if (evaded) {
-        cLog(`[플레이어] 의 공격, 다이스 ${atkRes.sum} ! → [${e.name}] 회피!`);
+        cLog(`[플레이어] 공격, 다이스 ${atkRes.sum} → [${e.name}] 회피!`);
       } else {
         let tDef = cb.enemy.shatterTurns > 0 ? Math.floor(e.def * 0.5) : e.def;
         const pRatio = clamp(atkRes.defPierceRatio + (cb.exposeAll ? 0.4 : 0) + (cb.weakSightNext ? 0.5 : 0), 0, 1);
@@ -1649,7 +2110,6 @@
         let finalDmg = calcFinalDamage(rawDmg, tDef, d.defPierce, pRatio) + atkRes.extraFlatDmg;
         if (d.setFlags.counter8 && (isHi || atkRes.shieldPct > 0)) finalDmg += 8;
 
-        // Rogue Passive #1: Odd-Number Ambush (+3 true damage per odd die face!)
         let rogueOddBonus = 0;
         if (state.player.classId === 'ROGUE') {
           const oddCnt = atkRes.rolls.filter(v => v % 2 === 1).length;
@@ -1657,14 +2117,12 @@
           finalDmg += rogueOddBonus;
         }
 
-        // Warrior Passive: Extra Strike (1d4 + STR/2) on Crit or Even dice sum!
         let warriorExtra = 0;
         if (state.player.classId === 'WARRIOR' && (isHi || atkRes.sum % 2 === 0)) {
           warriorExtra = rollDie(4, d.allyLuck) + Math.floor(d.STR / 2);
           finalDmg += warriorExtra;
         }
 
-        // Bard Passive: Multi-match heals 6% HP!
         if (state.player.classId === 'BARD' && atkRes.isMultiMatch) {
           state.player.hp = Math.min(d.maxHp, state.player.hp + Math.max(4, Math.round(d.maxHp * 0.06)));
         }
@@ -1672,39 +2130,12 @@
         e.hp = Math.max(0, e.hp - finalDmg);
         state.shakeTarget = 'enemy';
         state.floatingDmg = { text: `-${finalDmg}`, color: isHi ? '#facc15' : '#ffffff' };
-        const pNote = warriorExtra ? ` (연격+${warriorExtra})` : rogueOddBonus ? ` (홀수암습+${rogueOddBonus})` : '';
-        cLog(`[플레이어] 의 ${atkRes.actionName}, 다이스 ${atkRes.sum} ! → [${e.name}] -${finalDmg} HP${pNote}`);
+        const pNote = warriorExtra ? ` (연격+${warriorExtra})` : rogueOddBonus ? ` (암습+${rogueOddBonus})` : '';
+        cLog(`[플레이어] ${atkRes.actionName}, 다이스 ${atkRes.sum} → [${e.name}] -${finalDmg} HP${pNote}`);
 
         if (atkRes.shieldPct > 0) cb.shieldPct = Math.max(cb.shieldPct, atkRes.shieldPct);
         if (atkRes.lifestealPct > 0) state.player.hp = Math.min(d.maxHp, state.player.hp + Math.max(2, Math.round(finalDmg * 0.25)));
       }
-
-      // Boss Companion Support (with Awakened Bond & Bard 1.5x Scaling!)
-      if (e.kind === 'BOSS' && e.hp > 0) {
-        for (const cid of state.companions) {
-          const awakened = (state.bonds[cid] || 0) >= 2;
-          const mult = d.npcChaMult * (awakened ? 1.35 : 1.0);
-          if (cid === 'NPC_KNIGHT' && cb.turn % 2 === 1) {
-            const dmg = Math.round(8 * mult);
-            e.hp = Math.max(0, e.hp - dmg);
-            cb.shieldPct = Math.max(cb.shieldPct, awakened ? 65 : 50);
-            cLog(`🛡️ [로렌 지원] -${dmg} HP & 피해 ${awakened ? 65 : 50}% 흡수!`);
-          } else if (cid === 'NPC_ARCHER' && cb.turn % 2 === 0) {
-            const dmg = Math.round(10 * mult);
-            if (awakened) e.eva = 0;
-            if (e.minions > 0) { e.minions--; cLog(`🏹 [리아 저격] 보스 부하 처치!`); }
-            else { e.hp = Math.max(0, e.hp - dmg); cLog(`🏹 [리아 지원] 방어무시 -${dmg} HP!`); }
-          } else if (cid === 'NPC_ALCHEMIST' && !cb.alchUsed) {
-            cb.alchUsed = true;
-            e.def = Math.max(0, e.def - (awakened ? 7 : 5));
-            e.burnTurns = awakened ? 4 : 3;
-            cLog(`🧪 [벡스 산성탄] 보스 방어 대폭 파괴 & 화상!`);
-          }
-        }
-      }
-
-      if (e.burnTurns > 0 && e.hp > 0) { e.hp = Math.max(0, e.hp - 5); e.burnTurns--; }
-      if (e.poisonTurns > 0 && e.hp > 0) { e.hp = Math.max(0, e.hp - 4); e.poisonTurns--; }
 
       if (checkMidCombatPopupTrigger(false)) {
         state.combatBusy = false; render(); return;
@@ -1716,25 +2147,35 @@
       render();
       setTimeout(() => {
         state.floatingDmg = null;
-        runEnemyTurn(() => {
+        runCompanionSupportPhase('OFFENSE', () => {
           if (!state.combat || cb.victory || cb.activePopup) { state.combatBusy = false; render(); return; }
-          if (e.kind === 'BOSS' && state.companions.includes('NPC_CLERIC') && !cb.clericUsed && state.player.hp <= d.maxHp * 0.6) {
-            cb.clericUsed = true;
-            const awakened = (state.bonds.NPC_CLERIC || 0) >= 2;
-            const heal = Math.round(d.maxHp * (awakened ? 0.35 : 0.25) * d.npcChaMult);
-            state.player.hp = Math.min(d.maxHp, state.player.hp + heal);
-            cLog(`✨ [세라 치유] +${heal} HP 회복!`);
+
+          if (e.burnTurns > 0 && e.hp > 0) { e.hp = Math.max(0, e.hp - 5); e.burnTurns--; }
+          if (e.poisonTurns > 0 && e.hp > 0) { e.hp = Math.max(0, e.hp - 4); e.poisonTurns--; }
+
+          if (checkMidCombatPopupTrigger(false)) {
+            state.combatBusy = false; render(); return;
           }
-          if (cb.ironWillTurns > 0) cb.ironWillTurns--;
-          if (cb.anthemTurns > 0) cb.anthemTurns--;
-          if (e.shatterTurns > 0) e.shatterTurns--;
-          cb.tempEvaBonus = 0;
-          cb.turn++;
-          cb.activeOwner = 'PLAYER';
-          state.lastDiceAnim = null;
-          checkMidCombatPopupTrigger(false);
-          state.combatBusy = false;
-          render();
+          if (e.hp <= 0) {
+            handleCombatWin(); state.combatBusy = false; render(); return;
+          }
+
+          runEnemyTurn(() => {
+            if (!state.combat || cb.victory || cb.activePopup) { state.combatBusy = false; render(); return; }
+            runCompanionSupportPhase('HEAL', () => {
+              if (!state.combat || cb.victory || cb.activePopup) { state.combatBusy = false; render(); return; }
+              if (cb.ironWillTurns > 0) cb.ironWillTurns--;
+              if (cb.anthemTurns > 0) cb.anthemTurns--;
+              if (e.shatterTurns > 0) e.shatterTurns--;
+              cb.tempEvaBonus = 0;
+              cb.turn++;
+              cb.activeOwner = 'PLAYER';
+              state.lastDiceAnim = null;
+              checkMidCombatPopupTrigger(false);
+              state.combatBusy = false;
+              render();
+            });
+          });
         });
       }, 600);
     });
@@ -1771,7 +2212,6 @@
           if (cb.ironWillTurns > 0) raw = Math.round(raw * 0.5);
           if (cb.shieldPct > 0) { raw = Math.round(raw * (1 - cb.shieldPct / 100)); cb.shieldPct = 0; }
 
-          // Rogue Passive #2: Shadow Cloak auto-dodges 1st incoming attack & grants Guaranteed Crit!
           let dodgedByCloak = false;
           if (raw > 0 && cb.stealthCloakReady) {
             cb.stealthCloakReady = false;
@@ -1782,18 +2222,19 @@
           const evaded = dodgedByCloak || (!eRes.trueStrike && raw > 0 && Math.random() * 100 < totalEva);
 
           if (raw <= 0) {
-            cLog(`[${e.name}] 의 펌블 다이스! → 공격이 빗나갔다!`);
+            cLog(`[${e.name}] 펌블 다이스! 공격이 빗나갔다!`);
           } else if (evaded) {
             cLog(dodgedByCloak
-              ? `🌑 [그림자 망토 발동!] 첫 피격 100% 회피 & 다음 공격 확정 크리티컬!`
-              : `[${e.name}] 의 공격, 다이스 ${eRes.sum} ! → [플레이어] 회피!`);
+              ? `🌑 [그림자 망토] 첫 피격 완벽 회피 & 다음 공격 크리티컬!`
+              : `[${e.name}] 공격, 다이스 ${eRes.sum} → 회피!`);
             if (d.setFlags.critEvade) cb.forceCritNext = true;
           } else {
             const myDef = d.def + cb.turnDefBonus + (cb.anthemTurns > 0 ? 3 : 0);
             const dmg = calcFinalDamage(raw, myDef, 0, eRes.defPierceRatio);
             state.player.hp = Math.max(0, state.player.hp - dmg);
             state.shakeTarget = 'player';
-            cLog(`[${e.name}] 의 ${eRes.tag === 'NORMAL' ? '공격' : eRes.actionName}, 다이스 ${eRes.sum} ! → [플레이어] -${dmg} HP 데미지를 입었다.`);
+            state.playerFloating = { text: `-${dmg} HP`, color: '#f87171' };
+            cLog(`[${e.name}] ${eRes.tag === 'NORMAL' ? '공격' : eRes.actionName}, 다이스 ${eRes.sum} → -${dmg} HP`);
           }
 
           if (state.player.hp <= 0) {
@@ -1809,7 +2250,7 @@
             return;
           }
           render();
-          setTimeout(onDone, 620);
+          setTimeout(() => { state.playerFloating = null; onDone(); }, 620);
         }, 400);
       });
     }, 450);
@@ -1818,12 +2259,22 @@
   function handleCombatWin() {
     const cb = state.combat;
     cb.victory = true;
-    state.player.gold += cb.enemy.kind === 'BOSS' ? 90 : cb.enemy.kind === 'ELITE' ? 40 : 22;
+    state.npcCutin = null;
+    const goldGain = cb.enemy.kind === 'BOSS' ? 90 : cb.enemy.kind === 'ELITE' ? 40 : 22;
+    state.player.gold += goldGain;
+    let spMsg = '';
+    if (state.player.sp < state.player.maxSp) {
+      state.player.sp = Math.min(state.player.maxSp, state.player.sp + 1);
+      spMsg = ' · ⚡ 기력 +1';
+    }
+    let lootMsg = '';
     if (cb.enemy.kind === 'ELITE' || Math.random() < 0.55) {
       const loot = generateItem(state.player.level, cb.enemy.kind === 'BOSS' ? 'LEGENDARY' : cb.enemy.kind === 'ELITE' ? 'RARE' : null, null);
       cb.lootItem = loot;
       grantPlayerItem(loot);
+      lootMsg = ` · 🎒 [${loot.name}] 획득`;
     }
+    cLog(`🏆 전투 승리! +${goldGain}G${spMsg}${lootMsg}`);
   }
 
   function proceedAfterCombat() {
@@ -1844,6 +2295,8 @@
   // =========================================================================
   function openNodeShop() {
     state.sceneMode = 'SHOP';
+    state.shopNotice = null;
+    state.lastPurchasedKey = null;
     state.shop = {
       rerollCount: 0,
       stock: [
@@ -1860,7 +2313,12 @@
     const sh = state.shop;
     const pct = Math.min(50, (sh.rerollCount + 1) * 10);
     const cost = Math.max(1, Math.round(state.player.gold * (pct / 100)));
-    if (state.player.gold < cost) return;
+    if (state.player.gold < cost) {
+      state.shopNotice = { text: '골드가 부족하여 물품을 새로 진열할 수 없습니다.', warn: true };
+      showToast('💰 골드가 부족합니다!', 'warn');
+      render();
+      return;
+    }
     state.player.gold -= cost;
     sh.rerollCount++;
     sh.stock = [
@@ -1868,6 +2326,9 @@
       generateItem(state.player.level, 'RARE', null),
       generateItem(state.player.level, Math.random() < 0.35 ? 'EPIC' : 'RARE', null)
     ];
+    state.shopNotice = { text: `🔄 새로운 물품을 진열했습니다! (-${cost}G)`, warn: false };
+    state.lastPurchasedKey = null;
+    showToast(`🔄 상점 물품 교체 완료 (-${cost}G)`, 'info');
     render();
   }
 
@@ -1876,19 +2337,36 @@
     const it = state.shop.stock[idx];
     if (!it) return;
     const price = Math.max(5, Math.round(it.price * (1 - d.shopDiscountPct / 100)));
-    if (state.player.gold < price) return;
+    if (state.player.gold < price) {
+      state.shopNotice = { text: `💰 골드가 부족합니다! (필요: ${price}G)`, warn: true };
+      showToast('💰 골드가 부족합니다!', 'warn');
+      render();
+      return;
+    }
     state.player.gold -= price;
     state.shop.stock[idx] = null;
     grantPlayerItem(it);
+    state.shopNotice = { text: `✅ [${it.name}] 구매 완료! (-${price}G · 장비 가방에 보관됨)`, warn: false };
+    state.lastPurchasedKey = `EQ_${idx}`;
+    showToast(`✅ [${it.name}] 구매 완료! (-${price}G)`, 'ok');
     render();
   }
 
   function buyConsumable(cId) {
     const d = computeDerived(state.player);
     const price = Math.max(5, Math.round(22 * (1 - d.shopDiscountPct / 100)));
-    if (state.player.gold < price) return;
+    if (state.player.gold < price) {
+      state.shopNotice = { text: `💰 골드가 부족합니다! (필요: ${price}G)`, warn: true };
+      showToast('💰 골드가 부족합니다!', 'warn');
+      render();
+      return;
+    }
     state.player.gold -= price;
     state.player.consumables.push(cId);
+    const owned = state.player.consumables.filter(x => x === cId).length;
+    state.shopNotice = { text: `✅ [${CONSUMABLES[cId].name}] 구매 완료! (-${price}G · 현재 ${owned}개 보유)`, warn: false };
+    state.lastPurchasedKey = `CON_${cId}`;
+    showToast(`✅ [${CONSUMABLES[cId].name}] 구매 완료! (보유 ${owned}개)`, 'ok');
     render();
   }
 
@@ -1898,8 +2376,11 @@
     const idx = eq.indexOf(sid);
     if (idx !== -1) {
       if (eq.length > 1) eq.splice(idx, 1);
+      else showToast('최소 1개의 스킬은 장착해야 합니다.', 'warn');
     } else if (eq.length < maxSl) {
       eq.push(sid);
+    } else {
+      showToast(`슬롯이 가득 찼습니다 (${maxSl}/${maxSl}칸). 기존 스킬을 해제 후 장착하세요.`, 'warn');
     }
     render();
   }
@@ -1915,6 +2396,7 @@
     state.lastEquippedSlot = it.slot;
     const d = computeDerived(state.player);
     state.player.hp = Math.min(state.player.hp, d.maxHp);
+    showToast(`⚔️ [${it.name}] 장착 완료!`, 'ok');
     render();
   }
 
@@ -1929,7 +2411,10 @@
     const idx = state.player.inventory.findIndex(i => i.uid === uid);
     if (idx === -1) return;
     const it = state.player.inventory.splice(idx, 1)[0];
-    state.player.gold += Math.max(6, Math.round((it.price || 20) * 0.5));
+    const gain = Math.max(6, Math.round((it.price || 20) * 0.5));
+    state.player.gold += gain;
+    state.shopNotice = { text: `💰 [${it.name}] 판매 완료! (+${gain}G)`, warn: false };
+    showToast(`💰 [${it.name}] 판매 (+${gain}G)`, 'gold');
     render();
   }
 
@@ -1950,8 +2435,8 @@
       root.innerHTML = `
         <div class="mid-stage" style="justify-content:center; align-items:center; text-align:center;">
           <div style="font-size:26px; font-weight:900; color:#f87171;">☠️ 여정 중단</div>
-          <p style="font-size:13px; color:#cbd5e1;">잿빛 성채의 어둠 앞에 쓰러졌습니다. 능력치 배분과 전직 빌드를 바꿔 다시 도전해 보세요!</p>
-          <button onclick="state.screen='CREATE'; render();" class="btn btn-red center" style="max-width:260px;">🔄 캐릭터 다시 생성하기</button>
+          <p style="font-size:13px; color:#cbd5e1;">잿빛 성채의 어둠 앞에 쓰러졌습니다. 다시 도전해 보세요.</p>
+          <button onclick="state.screen='CREATE'; state.allocPool=7; state.allocStats={STR:5,AGI:5,WIS:5,INT:5,CHA:5}; render();" class="btn btn-red center" style="max-width:260px;">🔄 새로 시작하기</button>
         </div>
       `;
       return;
@@ -1961,19 +2446,23 @@
     const cls = CLASSES[state.player.classId];
     const hpPct = clamp(Math.round((state.player.hp / d.maxHp) * 100), 0, 100);
     const progPct = Math.round(((state.nodeId - 1) / 11) * 100);
+    const inCombat = state.sceneMode === 'COMBAT';
+    const cb = state.combat;
+    const canCastCombatSkill = inCombat && cb && !cb.victory && !cb.activePopup && !state.combatBusy && !state.isRollingDice && state.player.sp > 0;
 
     root.innerHTML = `
+      ${state.toast ? `<div class="toast-banner ${state.toast.tone === 'warn' ? 'warn' : state.toast.tone === 'info' ? 'info' : state.toast.tone === 'gold' ? 'gold' : ''}">${state.toast.msg}</div>` : ''}
+
       <!-- 1. TOP BAR -->
       <div class="top-bar">
         <div class="top-row-1">
           <div style="display:flex; align-items:center; gap:5px;">
             <img src="${getSprite(cls.spriteKey, 2)}" style="width:24px; height:24px; background:#0b0e14; border-radius:4px;" class="pixelated" />
-            <span class="badge" style="background:#312e81; color:#e0e7ff;">Lv.${state.player.level}/${GLOBAL_MAX_LEVEL}</span>
+            <span class="badge" style="background:#312e81; color:#e0e7ff;">Lv.${state.player.level}</span>
             <span class="badge" style="background:#1e293b; color:#fcd34d;">${cls.name}</span>
           </div>
           <div style="display:flex; gap:4px;">
             <button onclick="state.modal='MAP'; render();" class="btn-mini">🗺️여정</button>
-            <button onclick="state.modal='SKILLS'; render();" class="btn-mini" style="border-color:#f59e0b; color:#fde68a;">⚡스킬(${state.player.equippedSkills.length}/${d.maxSkillSlots})</button>
             <button onclick="state.modal='POUCH'; render();" class="btn-mini" style="border-color:#38bdf8; color:#bae6fd;">🧪배낭(${state.player.consumables.length})</button>
             <button onclick="state.modal='INVENTORY'; render();" class="btn-mini">🎒장비(${state.player.inventory.length}/${MAX_BAG})</button>
           </div>
@@ -1997,8 +2486,8 @@
         </div>
 
         <div style="display:flex; justify-content:space-between; align-items:center; font-size:10px; color:#94a3b8;">
-          <span>📍 Node ${state.nodeId}/12 · ${CHAPTER_NODES[state.nodeId]?.title || ''}</span>
-          <span>보스변동: <b style="color:#6ee7b7;">약화-${state.bossMods.weakTags.length}</b> / <b style="color:#fca5a5;">강화+${state.bossMods.buffTags.length}</b> · 동료 <b>${state.companions.length}/4</b></span>
+          <span>📍 ${CHAPTER_NODES[state.nodeId]?.title || ''}</span>
+          <span>🤝 동료 <b style="color:#fcd34d;">${state.companions.length}명</b></span>
         </div>
         <div class="bar-track" style="height:4px;"><div class="bar-fill-prog" style="width:${progPct}%"></div></div>
       </div>
@@ -2013,22 +2502,66 @@
         ${renderActionPanel(d, cls)}
       </div>
 
-      <!-- 4. BOTTOM 4-SLOT GEAR BAR (WEAPON / HELMET / ARMOR / ACCESSORY) -->
+      <!-- 4. BOTTOM DOCK: SKILL SLOTS + EQUIPMENT 4-SLOTS -->
       <div class="gear-bar">
-        <div class="gear-header">
-          <span>⚔️ 다이스 <b style="color:#fcd34d;">${d.attackDice}+${d.atk}</b> · 방어 <b>${d.def}</b> · 회피 <b>${d.eva}%</b></span>
-          <span>큰눈 <b style="color:#6ee7b7;">+${d.allyLuck}%</b> / 적운 <b>${d.enemyLuck}%</b></span>
+        <!-- SKILL SLOT BAR (Directly above Equipment Slots) -->
+        <div class="dock-section">
+          <div class="gear-header">
+            <span style="display:inline-flex; align-items:center;">
+              <b style="color:#e9d5ff;">⚡ 스킬 슬롯</b>
+              <span class="sp-pips" title="기력 (SP)">
+                ${Array.from({ length: state.player.maxSp }, (_, i) => `<span class="sp-pip ${i < state.player.sp ? 'filled' : ''}"></span>`).join('')}
+              </span>
+              <span class="mono" style="margin-left:4px; color:#7dd3fc; font-weight:800;">기력 ${state.player.sp}/${state.player.maxSp}</span>
+            </span>
+            <span style="color:${inCombat ? '#e9d5ff' : '#94a3b8'}; font-weight:${inCombat ? '700' : '400'};">
+              ${inCombat ? '슬롯 탭: 스킬 발동 (-1 기력)' : '슬롯 탭: 스킬 교체'}
+            </span>
+          </div>
+          <div class="skill-dock-grid" style="grid-template-columns: repeat(${Math.min(5, d.maxSkillSlots)}, 1fr);">
+            ${Array.from({ length: d.maxSkillSlots }, (_, i) => {
+              const sid = state.player.equippedSkills[i];
+              const sk = sid ? SKILLS[sid] : null;
+              if (!sk) {
+                return `
+                  <button onclick="${inCombat ? '' : "state.modal='SKILLS'; render();"}" ${inCombat ? 'disabled' : ''} class="skill-slot empty">
+                    <div class="skill-slot-top"><span>슬롯 ${i + 1}</span></div>
+                    <div class="skill-slot-name" style="font-weight:500;">+ 비어있음</div>
+                  </button>
+                `;
+              }
+              const clickHandler = inCombat ? `useEquippedCombatSkill('${sid}')` : `state.modal='SKILLS'; render();`;
+              const disabledAttr = inCombat && !canCastCombatSkill ? 'disabled' : '';
+              return `
+                <button onclick="${clickHandler}" ${disabledAttr} class="skill-slot ${inCombat && canCastCombatSkill ? 'combat-ready' : ''}">
+                  <div class="skill-slot-top">
+                    <span>${sk.tagName}</span>
+                    <span style="color:${inCombat ? '#7dd3fc' : '#a78bfa'};">${inCombat ? '-1⚡' : '교체'}</span>
+                  </div>
+                  <div class="skill-slot-name">${sk.name}</div>
+                </button>
+              `;
+            }).join('')}
+          </div>
         </div>
-        <div class="gear-grid">
-          ${EQUIP_SLOTS.map(slot => {
-            const it = state.player.equipment[slot];
-            return `
-              <div onclick="state.modal='INVENTORY'; render();" class="gear-slot ${state.lastEquippedSlot===slot?'swapped':''}">
-                <div class="gear-slot-top"><span>${SLOT_LABELS[slot].split('(')[0]}</span>${it?.dice ? `<b style="color:#fcd34d;">${it.dice}</b>` : ''}</div>
-                <div class="gear-slot-name ${it ? `item-name-${it.rarity}` : ''}" style="${!it?'color:#64748b;font-weight:400;':''}">${it ? it.name : '비어있음'}</div>
-              </div>
-            `;
-          }).join('')}
+
+        <!-- EQUIPMENT 4-SLOT BAR -->
+        <div class="dock-section" style="border-top: 1px solid #1e293b; padding-top: 4px;">
+          <div class="gear-header">
+            <span>⚔️ 다이스 <b style="color:#fcd34d;">${d.attackDice}+${d.atk}</b> · 방어 <b>${d.def}</b> · 회피 <b>${d.eva}%</b></span>
+            <span>큰눈 <b style="color:#6ee7b7;">+${d.allyLuck}%</b> / 적운 <b>${d.enemyLuck}%</b></span>
+          </div>
+          <div class="gear-grid">
+            ${EQUIP_SLOTS.map(slot => {
+              const it = state.player.equipment[slot];
+              return `
+                <div onclick="state.modal='INVENTORY'; render();" class="gear-slot ${state.lastEquippedSlot===slot?'swapped':''}">
+                  <div class="gear-slot-top"><span>${SLOT_LABELS[slot]}</span>${it?.dice ? `<b style="color:#fcd34d;">${it.dice}</b>` : ''}</div>
+                  <div class="gear-slot-name ${it ? `item-name-${it.rarity}` : ''}" style="${!it?'color:#64748b;font-weight:400;':''}">${it ? it.name : '비어있음'}</div>
+                </div>
+              `;
+            }).join('')}
+          </div>
         </div>
       </div>
 
@@ -2041,9 +2574,9 @@
     return `
       <div class="mid-stage" style="justify-content:flex-start; gap:10px; padding:14px;">
         <div style="text-align:center;">
-          <span class="badge" style="background:#451a03; border:1px solid #f59e0b; color:#fcd34d;">DICE CHRONICLE v4.0 · CHAPTER 1</span>
+          <span class="badge" style="background:#451a03; border:1px solid #f59e0b; color:#fcd34d;">DICE CHRONICLE</span>
           <h1 style="font-size:19px; margin:6px 0 3px; font-weight:900;">제1장: 부러진 맹세와 잿빛 성채</h1>
-          <p style="font-size:11.5px; color:#94a3b8; margin:0;">무직으로 출발해 능력치를 배분하고, 시나리오 중 4대 클래스(전사·도적·바드·소서러)로 전직합니다.</p>
+          <p style="font-size:11.5px; color:#94a3b8; margin:0;">능력치와 과거의 기원을 선택해 여정을 시작하세요.</p>
         </div>
 
         <div class="bg3-dialogue-card">
@@ -2053,7 +2586,7 @@
           </div>
           <div style="display:flex; flex-direction:column; gap:5px;">
             ${['STR','AGI','WIS','INT','CHA'].map(st => {
-              const hints = { STR:'전사추천·체력/힘판정', AGI:'도적추천·회피/잠입', WIS:'방어/직감 패시브', INT:'소서러추천·관통/해독', CHA:'바드추천·설득/할인' };
+              const hints = { STR:'체력 · 물리력', AGI:'회피 · 잠입', WIS:'방어 · 직감', INT:'관통 · 해독', CHA:'설득 · 거래' };
               return `
                 <div style="display:flex; align-items:center; justify-content:space-between; background:#0b0e14; border:1px solid #262f3f; border-radius:7px; padding:5px 8px;">
                   <div>
@@ -2072,10 +2605,10 @@
         </div>
 
         <div class="bg3-dialogue-card">
-          <div style="font-size:12.5px; font-weight:800; color:#fcd34d;">2. 과거 기원(Origin) 선택</div>
+          <div style="font-size:12.5px; font-weight:800; color:#fcd34d;">2. 과거 기원 선택</div>
           ${Object.values(ORIGINS).map(og => `
             <div onclick="state.selectedOrigin='${og.id}'; render();" style="padding:7px 9px; border-radius:7px; cursor:pointer; border:1.5px solid ${state.selectedOrigin===og.id?'#fbbf24':'#2e3748'}; background:${state.selectedOrigin===og.id?'rgba(180,83,9,0.22)':'#0b0e14'};">
-              <div style="font-size:12px; font-weight:800; color:#f8fafc;">${og.name} <span style="font-size:10.5px; color:#fcd34d;">(시작품: ${CONSUMABLES[og.startItem].name})</span></div>
+              <div style="font-size:12px; font-weight:800; color:#f8fafc;">${og.name}</div>
               <div style="font-size:11px; color:#94a3b8; margin-top:2px;">${og.desc}</div>
             </div>
           `).join('')}
@@ -2083,7 +2616,7 @@
       </div>
       <div class="action-panel">
         <button onclick="startAdventure()" class="btn btn-amber center" style="min-height:46px; font-size:14px;">
-          ⚔️ 여정 시작하기 ${state.allocPool > 0 ? `(미배분 ${state.allocPool}점 있음)` : '(배분 완료!)'}
+          ⚔️ 여정 시작하기 ${state.allocPool > 0 ? `(남은 포인트 ${state.allocPool})` : ''}
         </button>
       </div>
     `;
@@ -2094,34 +2627,51 @@
       const sh = state.shop;
       const nextPct = Math.min(50, (sh.rerollCount + 1) * 10);
       const rCost = Math.max(1, Math.round(state.player.gold * (nextPct / 100)));
+      const conPrice = Math.max(5, Math.round(22 * (1 - d.shopDiscountPct / 100)));
       return `
         <div class="bg3-dialogue-card">
           <div style="display:flex; justify-content:space-between; align-items:center;">
             <b style="font-size:13.5px; color:#fcd34d;">🛒 행상인의 마차 (할인 -${d.shopDiscountPct}%)</b>
-            <button onclick="rerollShop()" ${state.player.gold < rCost ? 'disabled' : ''} class="btn-mini" style="border-color:#38bdf8; color:#bae6fd;">🔄리롤(${nextPct}%·${rCost}G)</button>
+            <button onclick="rerollShop()" ${state.player.gold < rCost ? 'disabled' : ''} class="btn-mini" style="border-color:#38bdf8; color:#bae6fd;">🔄물품 교체(${rCost}G)</button>
           </div>
-          ${sh.stock.map((it, idx) => it ? `
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; background:#0b0e14; border:1px solid #262f3f; border-radius:7px; padding:6px 8px;">
-              <div style="min-width:0;">
-                <div class="item-name-${it.rarity}" style="font-size:12px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${it.name}</div>
-                <div style="font-size:10.5px; color:#94a3b8;">${SLOT_LABELS[it.slot]} · ${it.affixes.map(a=>a.label).join(', ')}</div>
-              </div>
-              <button onclick="buyEquip(${idx})" class="btn-mini" style="background:#b45309; border-color:#fbbf24; color:#fff; flex-shrink:0;">${Math.max(5, Math.round(it.price * (1 - d.shopDiscountPct / 100)))}G</button>
-            </div>
-          ` : `<div style="font-size:11px; color:#64748b; text-align:center;">판매 완료</div>`).join('')}
 
-          <div style="font-size:11.5px; font-weight:800; color:#7dd3fc; margin-top:4px;">🧪 겸용 소모품 보충</div>
+          ${state.shopNotice ? `<div class="shop-notice ${state.shopNotice.warn ? 'warn' : ''}">${state.shopNotice.text}</div>` : ''}
+
+          ${sh.stock.map((it, idx) => {
+            if (!it) {
+              return `<div class="${state.lastPurchasedKey === `EQ_${idx}` ? 'shop-card-purchased' : ''}" style="font-size:11px; color:#6ee7b7; text-align:center; padding:6px; border-radius:7px; border:1px solid #1e293b; background:#0b0e14;">✓ 구매 완료</div>`;
+            }
+            const price = Math.max(5, Math.round(it.price * (1 - d.shopDiscountPct / 100)));
+            const canBuy = state.player.gold >= price;
+            return `
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; background:#0b0e14; border:1px solid #262f3f; border-radius:7px; padding:6px 8px;">
+                <div style="min-width:0;">
+                  <div class="item-name-${it.rarity}" style="font-size:12px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${it.name}</div>
+                  <div style="font-size:10.5px; color:#94a3b8;">${SLOT_LABELS[it.slot]} · ${it.affixes.map(a=>a.label).join(', ')}</div>
+                </div>
+                <button onclick="buyEquip(${idx})" ${!canBuy ? 'disabled' : ''} class="btn-mini" style="background:${canBuy ? '#b45309' : '#1e293b'}; border-color:${canBuy ? '#fbbf24' : '#475569'}; color:#fff; flex-shrink:0;">${price}G 구매</button>
+              </div>
+            `;
+          }).join('')}
+
+          <div style="font-size:11.5px; font-weight:800; color:#7dd3fc; margin-top:4px;">🧪 소모품</div>
           <div class="btn-grid-3">
-            ${sh.consumableStock.map(cid => `
-              <button onclick="buyConsumable('${cid}')" class="btn-mini" style="padding:5px;">
-                <div style="font-size:10.5px;">${CONSUMABLES[cid].name}</div>
-                <div style="font-size:10px; color:#fcd34d;">${Math.max(5, Math.round(22 * (1 - d.shopDiscountPct / 100)))}G</div>
-              </button>
-            `).join('')}
+            ${sh.consumableStock.map(cid => {
+              const owned = state.player.consumables.filter(x => x === cid).length;
+              const canBuy = state.player.gold >= conPrice;
+              const flash = state.lastPurchasedKey === `CON_${cid}`;
+              return `
+                <button onclick="buyConsumable('${cid}')" ${!canBuy ? 'disabled' : ''} class="btn-mini ${flash ? 'shop-card-purchased' : ''}" style="padding:6px 4px;">
+                  <div style="font-size:10.5px; font-weight:800;">${CONSUMABLES[cid].name}</div>
+                  <div style="font-size:10px; color:#fcd34d;">${conPrice}G</div>
+                  <div style="font-size:9px; color:#94a3b8;">보유 ${owned}개</div>
+                </button>
+              `;
+            }).join('')}
           </div>
 
           ${state.player.inventory.length > 0 ? `
-            <div style="font-size:11.5px; font-weight:800; color:#fcd34d; margin-top:4px;">💰 가방 장비 매각</div>
+            <div style="font-size:11.5px; font-weight:800; color:#fcd34d; margin-top:4px;">💰 가방 장비 판매</div>
             ${state.player.inventory.map(it => `
               <div style="display:flex; justify-content:space-between; align-items:center; font-size:11px; background:#0b0e14; padding:4px 7px; border-radius:5px;">
                 <span class="item-name-${it.rarity}" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${it.name}</span>
@@ -2139,12 +2689,13 @@
       const ePct = clamp(Math.round((e.hp / e.maxHp) * 100), 0, 100);
       const pPct = clamp(Math.round((state.player.hp / d.maxHp) * 100), 0, 100);
       const isPlayerTurn = cb.activeOwner === 'PLAYER';
+      const isAllyTurn = cb.activeOwner === 'ALLY';
 
       return `
         <div class="dq-arena">
           <div class="dq-enemy-header">
             <div style="display:flex; justify-content:center; align-items:center; gap:6px;">
-              <span class="badge" style="background:${e.kind==='BOSS'?'#7f1d1d':'#334155'}; color:#fff;">${e.kind==='BOSS'?'☠️ 보스':'⚔️ 전투'} · T${cb.turn}</span>
+              <span class="badge" style="background:${e.kind==='BOSS'?'#7f1d1d':'#334155'}; color:#fff;">${e.kind==='BOSS'?'☠️ 강적':'⚔️ 전투'} · T${cb.turn}</span>
               <span style="font-size:14px; font-weight:900; color:#fca5a5;">${e.name}</span>
             </div>
             <div class="dq-enemy-hp"><div style="height:100%; width:${ePct}%; background:#ef4444; transition:width 0.25s;"></div></div>
@@ -2155,31 +2706,48 @@
 
           <div class="dq-sprite-wrap">
             ${state.floatingDmg ? `<div class="dmg-popup mono" style="color:${state.floatingDmg.color};">${state.floatingDmg.text}</div>` : ''}
-            <img src="${getSprite(e.spriteKey, e.kind==='BOSS'?5:4)}" style="width:${e.kind==='BOSS'?'88px':'74px'}; height:${e.kind==='BOSS'?'88px':'74px'};" class="pixelated ${state.shakeTarget==='enemy'?'anim-shake':'anim-bob'}" />
+            <img src="${getSprite(e.spriteKey, e.kind==='BOSS'?5:4)}" style="width:${e.kind==='BOSS'?'84px':'70px'}; height:${e.kind==='BOSS'?'84px':'70px'};" class="pixelated ${state.shakeTarget==='enemy'?'anim-shake':'anim-bob'}" />
           </div>
 
-          <div>
-            ${state.lastDiceAnim ? renderDiceStrip(state.lastDiceAnim) : `
-              <span class="anim-turn" style="padding:2px 10px; border-radius:99px; font-size:11px; font-weight:800; background:${cb.victory?'#065f46':isPlayerTurn?'#b45309':'#9f1239'}; color:#fff;">
-                ${cb.victory ? '🏆 전투 승리!' : isPlayerTurn ? '[ 플레이어 턴 ]' : '[ 에너미 턴 ]'}
-              </span>
-            `}
-          </div>
+          ${state.npcCutin ? `
+            <div class="npc-cutin-card" style="border-color:${state.npcCutin.color};">
+              <div class="npc-cutin-portrait" style="border-color:${state.npcCutin.color};">
+                <img src="${getSprite(state.npcCutin.spriteKey, 3)}" style="width:44px; height:44px;" class="pixelated anim-bob" />
+              </div>
+              <div style="min-width:0; flex:1;">
+                <div style="font-size:11.5px; font-weight:900; color:${state.npcCutin.color};">${state.npcCutin.name} 지원!</div>
+                <div style="font-size:12px; color:#f8fafc; font-weight:700; line-height:1.35; margin-top:1px;">${state.npcCutin.line}</div>
+                <div class="npc-cutin-effect" style="border-color:${state.npcCutin.color}; color:${state.npcCutin.color};">${state.npcCutin.effectText}</div>
+              </div>
+            </div>
+          ` : `
+            <div>
+              ${state.lastDiceAnim ? renderDiceStrip(state.lastDiceAnim) : `
+                <span class="anim-turn" style="padding:2px 10px; border-radius:99px; font-size:11px; font-weight:800; background:${cb.victory?'#065f46':isAllyTurn?'#0369a1':isPlayerTurn?'#b45309':'#9f1239'}; color:#fff;">
+                  ${cb.victory ? '🏆 전투 승리!' : isAllyTurn ? '[ 동료 지원 중 ]' : isPlayerTurn ? '[ 플레이어 턴 ]' : '[ 에너미 턴 ]'}
+                </span>
+              `}
+            </div>
+          `}
 
           ${state.companions.length > 0 ? `
             <div class="dq-ally-row">
-              ${state.companions.map(cid => `
-                <div class="dq-ally-pip">
-                  <img src="${getSprite(COMPANIONS[cid].spriteKey, 2)}" style="width:14px; height:14px;" class="pixelated" />
-                  <span>${COMPANIONS[cid].short}${(state.bonds[cid]||0)>=2?'★':''}</span>
-                </div>
-              `).join('')}
+              ${state.companions.filter(cid => cid !== e.npcId).map(cid => {
+                const acting = state.npcCutin && state.npcCutin.npcId === cid;
+                return `
+                  <div class="dq-ally-pip ${acting ? 'acting' : ''}">
+                    <img src="${getSprite(COMPANIONS[cid].spriteKey, 2)}" style="width:15px; height:15px;" class="pixelated" />
+                    <span>${COMPANIONS[cid].short}${(state.bonds[cid]||0)>=2?'★':''}</span>
+                  </div>
+                `;
+              }).join('')}
             </div>
           ` : ''}
 
           <div class="dq-player-footer">
-            <div style="font-size:11px; font-weight:800; color:#6ee7b7;">[플레이어] ${cls.name} ${cb.stealthCloakReady ? '🌑은신대기' : ''}</div>
-            <div class="dq-player-hp"><div style="height:100%; width:${pPct}%; background:#10b981;"></div></div>
+            ${state.playerFloating ? `<div class="dmg-popup mono" style="top:-18px; font-size:16px; color:${state.playerFloating.color};">${state.playerFloating.text}</div>` : ''}
+            <div style="font-size:11px; font-weight:800; color:#6ee7b7;">${cls.name} ${cb.stealthCloakReady ? '🌑은신' : ''} ${cb.shieldPct > 0 ? `🛡️방패 ${cb.shieldPct}%` : ''}</div>
+            <div class="dq-player-hp"><div style="height:100%; width:${pPct}%; background:#10b981; transition:width 0.25s;"></div></div>
           </div>
         </div>
 
@@ -2191,7 +2759,7 @@
       `;
     }
 
-    // BG3 SHORT-BREATH INTERACTIVE DIALOGUE STAGE!
+    // DIALOGUE STAGE
     const node = CHAPTER_NODES[state.nodeId];
     const beat = node.beats[state.beatId];
     const activeInterjections = (beat.interjections || []).filter(ij => state.companions.includes(ij.npc));
@@ -2199,8 +2767,8 @@
     return `
       <div class="bg3-dialogue-card">
         <div style="display:flex; justify-content:space-between; align-items:center;">
-          <span class="badge" style="background:#1e293b; color:#7dd3fc;">${node.act}</span>
-          ${state.tempAdv ? `<span class="badge" style="background:#451a03; border:1px solid #fbbf24; color:#fde68a;">✨ 유리 다이스 대기중</span>` : ''}
+          <span class="badge" style="background:#1e293b; color:#cbd5e1;">📍 ${node.location}</span>
+          ${state.tempAdv ? `<span class="badge" style="background:#451a03; border:1px solid #fbbf24; color:#fde68a;">✨ 유리 다이스</span>` : ''}
         </div>
 
         <div class="speaker-row">
@@ -2215,7 +2783,7 @@
 
         ${state.passiveResult ? `
           <div class="passive-banner">
-            <b>🎲 [자동 패시브 ${state.passiveResult.stat} 체크: ${state.passiveResult.total} vs ${state.passiveResult.target} — ${state.passiveResult.ok ? '성공!' : '실패'}]</b><br/>
+            <b>🎲 [${state.passiveResult.stat} 감지: ${state.passiveResult.ok ? '성공' : '실패'}]</b><br/>
             ${state.passiveResult.ok ? state.passiveResult.text : '특별한 낌새를 눈치채지 못했다.'}
           </div>
         ` : ''}
@@ -2231,14 +2799,16 @@
 
         ${state.outcomeBanner ? `
           <div class="outcome-banner ${state.outcomeBanner.ok ? 'outcome-ok' : 'outcome-fail'}">
-            <b>${state.outcomeBanner.ok ? '[다이스 성공!]' : '[다이스 실패!]'}</b> ${state.outcomeBanner.text}
+            <b>${state.outcomeBanner.ok ? '[성공]' : '[실패]'}</b> ${state.outcomeBanner.text}
           </div>
         ` : ''}
       </div>
 
-      <div style="background:#0b0e14; border:1px solid #262f3f; border-radius:8px; padding:7px 9px; font-size:11px; color:#94a3b8;">
-        <b style="color:#fcd34d;">[${cls.name} 패시브 — ${cls.passive.name}]</b> ${cls.passive.desc}
-      </div>
+      ${cls.passive ? `
+        <div style="background:#0b0e14; border:1px solid #262f3f; border-radius:8px; padding:6px 9px; font-size:11px; color:#94a3b8;">
+          <b style="color:#fcd34d;">[${cls.name} · ${cls.passive.name}]</b> ${cls.passive.desc}
+        </div>
+      ` : ''}
     `;
   }
 
@@ -2246,89 +2816,110 @@
     if (key === 'LOREN_POP') {
       return `
         <div class="bg3-dialogue-card" style="border-color:#fbbf24;">
-          <div style="font-size:12.5px; font-weight:900; color:#fcd34d;">⏸️ [전투 중 분기] 무릎 꿇은 방랑 기사 로렌</div>
-          <div style="font-size:12px;">"…충분하다. 네 솜씨라면 단장님 앞에서도 꺾이지 않겠군. 어쩔 테냐?"</div>
+          <div class="speaker-row">
+            <div class="portrait-box" style="width:42px; height:42px; border-color:#fbbf24;">
+              <img src="${getSprite('npc_knight', 3)}" style="width:34px; height:34px;" class="pixelated" />
+            </div>
+            <div>
+              <div style="font-size:12px; font-weight:900; color:#fcd34d;">무릎 꿇은 방랑 기사 로렌</div>
+              <div style="font-size:12px;">"…충분하다. 네 솜씨라면 단장님 앞에서도 꺾이지 않겠군. 어쩔 테냐?"</div>
+            </div>
+          </div>
         </div>
       `;
     }
     if (key === 'LIA_POP') {
       return `
         <div class="bg3-dialogue-card" style="border-color:#38bdf8;">
-          <div style="font-size:12.5px; font-weight:900; color:#7dd3fc;">⏸️ [전투 중 분기] 활시위를 늦춘 리아</div>
-          <div style="font-size:12px;">"잠깐… 성채 병사들 움직임이 아닌데. 네 정체가 뭐야?"</div>
+          <div class="speaker-row">
+            <div class="portrait-box" style="width:42px; height:42px; border-color:#38bdf8;">
+              <img src="${getSprite('npc_archer', 3)}" style="width:34px; height:34px;" class="pixelated" />
+            </div>
+            <div>
+              <div style="font-size:12px; font-weight:900; color:#7dd3fc;">활시위를 늦춘 리아</div>
+              <div style="font-size:12px;">"잠깐… 성채 병사들 움직임이 아닌데. 네 정체가 뭐야?"</div>
+            </div>
+          </div>
         </div>
       `;
     }
     if (key === 'VEX_POP') {
       return `
         <div class="bg3-dialogue-card" style="border-color:#fbbf24;">
-          <div style="font-size:12.5px; font-weight:900; color:#fcd34d;">⏸️ [전투 중 분기] 두 손 든 연금술사 벡스</div>
-          <div style="font-size:12px;">"항복! 약병 터지면 다 같이 잿더미야! 살려주면 보스 갑옷을 녹여줄게!"</div>
+          <div class="speaker-row">
+            <div class="portrait-box" style="width:42px; height:42px; border-color:#fbbf24;">
+              <img src="${getSprite('npc_alchemist', 3)}" style="width:34px; height:34px;" class="pixelated" />
+            </div>
+            <div>
+              <div style="font-size:12px; font-weight:900; color:#fcd34d;">두 손 든 연금술사 벡스</div>
+              <div style="font-size:12px;">"항복! 약병 터지면 다 같이 잿더미야! 살려주면 내 솜씨를 빌려줄게!"</div>
+            </div>
+          </div>
         </div>
       `;
     }
     return `
       <div class="bg3-dialogue-card" style="border-color:#f87171;">
-        <div style="font-size:12.5px; font-weight:900; color:#fca5a5;">⏸️ [보스 2페이즈 돌입!] 폭주하는 균열석</div>
-        <div style="font-size:12px;">가슴의 균열석이 갈라지며 검붉은 불길을 뿜어낸다! "지하의 심연을 열어줄 순 없다!!"</div>
+        <div class="speaker-row">
+          <div class="portrait-box" style="width:42px; height:42px; border-color:#f87171;">
+            <img src="${getSprite('boss_warlord', 3)}" style="width:34px; height:34px;" class="pixelated" />
+          </div>
+          <div>
+            <div style="font-size:12px; font-weight:900; color:#fca5a5;">폭주하는 균열석</div>
+            <div style="font-size:12px;">가슴의 균열석이 갈라지며 검붉은 불길을 뿜어낸다! "지하의 심연을 열어줄 순 없다!!"</div>
+          </div>
+        </div>
       </div>
     `;
   }
 
   function renderActionPanel(d, cls) {
     if (state.sceneMode === 'SHOP') {
-      return `<button onclick="state.sceneMode='DIALOGUE'; finishCurrentNode();" class="btn btn-green center">정비 완료 → 납골당으로 출발</button>`;
+      return `<button onclick="state.sceneMode='DIALOGUE'; finishCurrentNode();" class="btn btn-green center">거래를 마치고 길을 나선다 →</button>`;
     }
 
     if (state.sceneMode === 'COMBAT') {
       const cb = state.combat;
       if (cb.activePopup === 'LOREN_POP') {
         return `
-          <button onclick="resolveMidCombatPopup('RECRUIT')" class="btn btn-green">🤝 손을 내밀어 로렌 영입 (+[전장의 기합] 스킬 & Lv.2)</button>
-          <button onclick="resolveMidCombatPopup('REJECT')" class="btn btn-dark">길만 비키게 하고 금화 회수 (+35G)</button>
+          <button onclick="resolveMidCombatPopup('RECRUIT')" class="btn btn-special-origin">손을 내밀어 함께하자고 제안한다.</button>
+          <button onclick="resolveMidCombatPopup('REJECT')" class="btn btn-dark">길만 비키게 하고 그대로 지나친다.</button>
         `;
       }
       if (cb.activePopup === 'LIA_POP') {
         const hasToken = state.player.consumables.includes('ITEM_VILLAGE_TOKEN');
         return `
-          ${hasToken ? `<button onclick="resolveMidCombatPopup('TOKEN')" class="btn btn-green">🏅 [마을의 증표 제시] 즉시 오해 해소 & 리아 영입!</button>` : ''}
-          <button onclick="resolveMidCombatPopup('PERSUADE')" class="btn btn-sky">💬 무기를 내리고 설득한다 [매력 · 다이스 7]</button>
-          <button onclick="resolveMidCombatPopup('FIGHT')" class="btn btn-red">⚔️ 대답 대신 무력으로 제압 속행</button>
+          ${hasToken ? `<button onclick="resolveMidCombatPopup('TOKEN')" class="btn btn-special-item">✦ 품속에서 골짜기 피난민들이 맡긴 나무 신표를 꺼내 들어 보인다.</button>` : ''}
+          <button onclick="resolveMidCombatPopup('PERSUADE')" class="btn btn-check">무기를 내리고 오해를 푼다 [매력 · 7]</button>
+          <button onclick="resolveMidCombatPopup('FIGHT')" class="btn btn-red">대답 대신 무기를 고쳐 쥔다.</button>
         `;
       }
       if (cb.activePopup === 'VEX_POP') {
         return `
-          <button onclick="resolveMidCombatPopup('RECRUIT')" class="btn btn-green">🤝 벡스 영입 (+[화염 투척술] 스킬 & 화염 기름병)</button>
-          <button onclick="resolveMidCombatPopup('REJECT')" class="btn btn-dark">화약만 압수하고 쫓아낸다 (+30G)</button>
+          <button onclick="resolveMidCombatPopup('RECRUIT')" class="btn btn-special-origin">손을 잡아 일으키며 함께하자고 제안한다.</button>
+          <button onclick="resolveMidCombatPopup('REJECT')" class="btn btn-dark">화약만 챙기고 그대로 쫓아낸다.</button>
         `;
       }
       if (cb.activePopup === 'VARGAS_P2') {
         const hasHoly = state.player.consumables.includes('ITEM_HOLY_WATER');
         return `
-          ${hasHoly ? `<button onclick="resolveMidCombatPopup('HOLY_WATER')" class="btn btn-sky">✨ [정화의 성수 투척] 각성 억제 & 고정 피해 15!</button>` : ''}
-          <button onclick="resolveMidCombatPopup('ENRAGE')" class="btn btn-red">⚔️ 폭주하는 3d4 대검을 정면에서 맞받아친다!</button>
+          ${hasHoly ? `<button onclick="resolveMidCombatPopup('HOLY_WATER')" class="btn btn-special-item">✦ 폭주하는 붉은 균열석을 향해 정화의 물결을 뿌린다.</button>` : ''}
+          <button onclick="resolveMidCombatPopup('ENRAGE')" class="btn btn-red">검붉은 불길을 정면에서 맞받아친다.</button>
         `;
       }
       if (cb.victory) {
-        return `<button onclick="proceedAfterCombat()" class="btn btn-green center">🏆 전리품 챙기고 진행하기 →</button>`;
+        return `<button onclick="proceedAfterCombat()" class="btn btn-green center">🏆 전리품을 챙기고 나아간다 →</button>`;
       }
 
-      const eqSkills = state.player.equippedSkills;
+      const combatItemsCnt = state.player.consumables.filter(cid => CONSUMABLES[cid]?.combatUsable).length;
       return `
-        <button onclick="performPlayerAttack()" ${state.combatBusy || state.isRollingDice ? 'disabled' : ''} class="btn btn-red center">
-          ${state.combatBusy ? '⏳ 에너미 턴 진행 중...' : `🎲 공격 다이스 굴리기 (${d.attackDice} + ${d.atk + cb.turnAtkBonus})`}
-        </button>
-        <div style="display:grid; grid-template-columns:repeat(${Math.min(3, Math.max(1, eqSkills.length))}, 1fr); gap:5px;">
-          ${eqSkills.map(sid => {
-            const sk = SKILLS[sid];
-            const used = !!state.player.skillUsed[sid];
-            return `
-              <button onclick="useEquippedCombatSkill('${sid}')" ${used || state.combatBusy ? 'disabled' : ''} class="skill-btn">
-                <div style="font-size:10.5px; font-weight:800;">${sk.name}</div>
-                <div style="font-size:9px; color:#fde68a;">[${sk.tagName}] ${used ? '사용됨' : '발동'}</div>
-              </button>
-            `;
-          }).join('')}
+        <div style="display:grid; grid-template-columns: 1fr auto; gap:6px;">
+          <button onclick="performPlayerAttack()" ${state.combatBusy || state.isRollingDice ? 'disabled' : ''} class="btn btn-red center">
+            ${state.combatBusy ? (state.npcCutin ? '✨ 동료 지원 중...' : '⏳ 턴 진행 중...') : `🎲 공격 다이스 굴리기 (${d.attackDice} + ${d.atk + cb.turnAtkBonus})`}
+          </button>
+          <button onclick="state.modal='POUCH'; render();" ${state.combatBusy || state.isRollingDice || combatItemsCnt === 0 ? 'disabled' : ''} class="btn btn-sky center" style="width:auto; padding:6px 11px;">
+            🧪 소모품(${combatItemsCnt})
+          </button>
         </div>
       `;
     }
@@ -2347,16 +2938,16 @@
       if (pc.status === 'TIE') {
         return `
           <button onclick="runDialogueDiceCheck(state.pendingCheck.ch, true, false)" ${state.isRollingDice?'disabled':''} class="btn btn-sky center">
-            🎲 동률 발생! 1회 무료 재굴림 던지기 (다이스 ${pc.target} 초과 시 성공)
+            🎲 동률 발생! 무료 재굴림 (${pc.target} 초과 시 성공)
           </button>
         `;
       }
       if (pc.status === 'FAIL_CAN_INSPIRE') {
         return `
           <button onclick="runDialogueDiceCheck(state.pendingCheck.ch, false, true)" class="btn btn-sky center">
-            🎫 영감(운명 토큰) 1개 소모해 즉시 재굴림! (남은 영감 ${state.player.fateTokens})
+            🎫 영감 1개 소모해 다시 굴리기 (남은 영감 ${state.player.fateTokens})
           </button>
-          <button onclick="commitCheckOutcome(state.pendingCheck.ch, false)" class="btn btn-dark center">실패 결과 받아들이기</button>
+          <button onclick="commitCheckOutcome(state.pendingCheck.ch, false)" class="btn btn-dark center">결과를 받아들인다</button>
         `;
       }
     }
@@ -2364,27 +2955,43 @@
     const beat = CHAPTER_NODES[state.nodeId].beats[state.beatId];
     const buttons = [];
 
+    // 1. Item Special Choices (Emerald text color, NEVER expose [required item name]!)
     if (beat.itemChoices) {
       for (const [itemId, ic] of Object.entries(beat.itemChoices)) {
         if (state.player.consumables.includes(itemId)) {
-          buttons.push(`<button onclick="selectDialogueChoice('${itemId}', 'ITEM')" class="btn btn-green">🎒 ${ic.label}</button>`);
-        }
-      }
-    }
-    if (beat.skillTags) {
-      for (const [tag, stObj] of Object.entries(beat.skillTags)) {
-        const sid = hasEquippedTag(tag);
-        if (sid) {
-          buttons.push(`<button onclick="selectDialogueChoice('${tag}', 'SKILL_TAG')" class="btn btn-purple">⚡ [${SKILLS[sid].name}] ${stObj.label}</button>`);
+          buttons.push(`<button onclick="selectDialogueChoice('${itemId}', 'ITEM')" class="btn btn-special-item">✦ ${ic.label}</button>`);
         }
       }
     }
 
+    // 2. Skill Special Choices (Violet text color, costs 1 기력)
+    if (beat.skillTags) {
+      for (const [tag, stObj] of Object.entries(beat.skillTags)) {
+        const sid = findEquippedSkillByTag(tag);
+        if (sid) {
+          const hasSp = state.player.sp > 0;
+          buttons.push(`<button onclick="selectDialogueChoice('${tag}', 'SKILL_TAG')" ${!hasSp ? 'disabled' : ''} class="btn btn-special-skill">⚡ ${stObj.label}${!hasSp ? ' (기력 부족)' : ''}</button>`);
+        }
+      }
+    }
+
+    // 3. Origin / Clue / Check / Normal Choices
     (beat.choices || []).forEach((ch, idx) => {
       if (ch.reqOrigin && state.player.originId !== ch.reqOrigin) return;
       if (ch.reqFlag && !state.flags[ch.reqFlag]) return;
-      const clsStyle = ch.advanceTo ? 'btn-amber' : ch.check ? 'btn-amber' : 'btn-dark';
-      buttons.push(`<button onclick="selectDialogueChoice(${idx}, 'NORMAL')" ${state.isRollingDice?'disabled':''} class="btn ${clsStyle}">${ch.label}</button>`);
+      if (ch.reqHasCompanions && state.companions.length === 0) return;
+      if (ch.reqNoCompanions && state.companions.length > 0) return;
+
+      const isSpecialOriginOrFlag = !!(ch.reqOrigin || ch.reqFlag);
+      const clsStyle = ch.advanceTo
+        ? 'btn-amber'
+        : isSpecialOriginOrFlag
+          ? 'btn-special-origin'
+          : ch.check
+            ? 'btn-check'
+            : 'btn-dark';
+      const prefix = isSpecialOriginOrFlag ? '✦ ' : '';
+      buttons.push(`<button onclick="selectDialogueChoice(${idx}, 'NORMAL')" ${state.isRollingDice?'disabled':''} class="btn ${clsStyle}">${prefix}${ch.label}</button>`);
     });
 
     return buttons.join('');
@@ -2395,8 +3002,8 @@
       return `
         <div class="modal-backdrop">
           <div class="modal-box">
-            <b style="font-size:15px; color:#fcd34d;">🎉 레벨 업! (Lv.${state.player.level} / ${GLOBAL_MAX_LEVEL})</b>
-            <div style="font-size:12px; color:#cbd5e1;">자유 능력치 보너스 포인트 <b>${state.player.freeStatPts}점</b>을 원하는 능력치에 투자하세요.</div>
+            <b style="font-size:15px; color:#fcd34d;">🎉 레벨 업! (Lv.${state.player.level})</b>
+            <div style="font-size:12px; color:#cbd5e1;">보너스 능력치 포인트 <b>${state.player.freeStatPts}점</b>을 투자하세요. (기력이 모두 회복되었습니다)</div>
             ${['STR','AGI','WIS','INT','CHA'].map(st => `
               <div style="display:flex; justify-content:space-between; align-items:center; background:#0b0e14; padding:6px 10px; border-radius:7px;">
                 <b>${STAT_LABELS[st]} (${state.player.stats[st]})</b>
@@ -2413,20 +3020,20 @@
         <div class="modal-backdrop">
           <div class="modal-box">
             <div style="display:flex; justify-content:space-between; align-items:center;">
-              <b style="font-size:14px; color:#fcd34d;">⚡ 스킬 도감 & 장착 슬롯 (${state.player.equippedSkills.length}/${d.maxSkillSlots}칸)</b>
+              <b style="font-size:14px; color:#e9d5ff;">⚡ 스킬 정비 (${state.player.equippedSkills.length}/${d.maxSkillSlots}칸)</b>
               <button onclick="state.modal=null; render();" class="btn-mini">닫기 ✕</button>
             </div>
-            <div style="font-size:11px; color:#94a3b8;">습득 제한 없음 · 슬롯에 장착한 스킬만 전투와 대화 특수 분기에 활성화됩니다. (소서러 +2칸)</div>
+            <div style="font-size:11px; color:#94a3b8;">장착한 스킬은 전투와 대화 중 기력(1)을 소모해 사용할 수 있습니다.</div>
             ${state.player.learnedSkills.map(sid => {
               const sk = SKILLS[sid];
               const isEq = state.player.equippedSkills.includes(sid);
               return `
-                <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; padding:7px 9px; border-radius:7px; border:1px solid ${isEq?'#34d399':'#334155'}; background:${isEq?'rgba(6,78,59,0.45)':'#0b0e14'};">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; padding:7px 9px; border-radius:7px; border:1px solid ${isEq?'#a855f7':'#334155'}; background:${isEq?'rgba(88,28,135,0.38)':'#0b0e14'};">
                   <div>
-                    <div style="font-size:12px; font-weight:800;">${sk.name} <span class="badge" style="background:#334155; color:#fde68a;">${sk.kind} · ${sk.tagName}</span></div>
+                    <div style="font-size:12px; font-weight:800; color:${isEq?'#f3e8ff':'#e2e8f0'};">${sk.name} <span class="badge" style="background:#334155; color:#fde68a;">${sk.tagName}</span></div>
                     <div style="font-size:10.5px; color:#cbd5e1;">${sk.desc}</div>
                   </div>
-                  <button onclick="toggleSkillLoadout('${sid}')" class="btn-mini" style="background:${isEq?'#065f46':'#1e293b'}; color:#fff; flex-shrink:0;">${isEq ? '장착중 ✓' : '장착'}</button>
+                  <button onclick="toggleSkillLoadout('${sid}')" class="btn-mini" style="background:${isEq?'#6d28d9':'#1e293b'}; color:#fff; flex-shrink:0;">${isEq ? '장착중 ✓' : '장착'}</button>
                 </div>
               `;
             }).join('')}
@@ -2440,10 +3047,10 @@
         <div class="modal-backdrop">
           <div class="modal-box">
             <div style="display:flex; justify-content:space-between; align-items:center;">
-              <b style="font-size:14px; color:#7dd3fc;">🧪 배낭 소모품 (${state.player.consumables.length}개)</b>
+              <b style="font-size:14px; color:#7dd3fc;">🧪 배낭 (${state.player.consumables.length}개)</b>
               <button onclick="state.modal=null; render();" class="btn-mini">닫기 ✕</button>
             </div>
-            ${state.player.consumables.length === 0 ? `<div style="font-size:12px; color:#64748b; text-align:center; padding:14px;">보유 소모품이 없습니다.</div>` :
+            ${state.player.consumables.length === 0 ? `<div style="font-size:12px; color:#64748b; text-align:center; padding:14px;">보유한 물품이 없습니다.</div>` :
               state.player.consumables.map(cid => {
                 const c = CONSUMABLES[cid];
                 const canUseNow = cid === 'ITEM_RED_HERB' || (state.sceneMode === 'COMBAT' && c.combatUsable);
@@ -2453,7 +3060,7 @@
                       <b style="font-size:12px; color:#e0f2fe;">${c.name}</b>
                       <div style="font-size:10.5px; color:#94a3b8;">${c.desc}</div>
                     </div>
-                    ${canUseNow ? `<button onclick="useConsumableItem('${cid}')" class="btn-mini" style="background:#0284c7; color:#fff; flex-shrink:0;">사용</button>` : `<span style="font-size:10px; color:#64748b; flex-shrink:0;">대화전용</span>`}
+                    ${canUseNow ? `<button onclick="useConsumableItem('${cid}')" class="btn-mini" style="background:#0284c7; color:#fff; flex-shrink:0;">사용</button>` : `<span style="font-size:10px; color:#64748b; flex-shrink:0;">보관중</span>`}
                   </div>
                 `;
               }).join('')}
@@ -2467,23 +3074,32 @@
         <div class="modal-backdrop">
           <div class="modal-box">
             <div style="display:flex; justify-content:space-between; align-items:center;">
-              <b style="font-size:14px; color:#fcd34d;">🗺️ 제1장 12노드 여정 & 동료 현황</b>
+              <b style="font-size:14px; color:#fcd34d;">🗺️ 지나온 여정 & 동료</b>
               <button onclick="state.modal=null; render();" class="btn-mini">닫기 ✕</button>
             </div>
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:5px; font-size:11px;">
-              ${[1,2,3,4,5,6,7,8,9,10,11,12].map(n => {
-                const title = n===1 ? '회색 골짜기(생성)' : CHAPTER_NODES[n]?.title;
+            <div style="display:flex; flex-direction:column; gap:5px; font-size:11.5px;">
+              ${state.visitedNodes.map(n => {
+                const nd = CHAPTER_NODES[n];
                 const cur = n === state.nodeId;
-                const done = n < state.nodeId;
-                return `<div style="padding:5px 7px; border-radius:6px; border:1px solid ${cur?'#fbbf24':done?'#059669':'#262f3f'}; background:${cur?'rgba(180,83,9,0.3)':done?'rgba(6,78,59,0.25)':'#0b0e14'}; color:${cur?'#fde68a':done?'#6ee7b7':'#64748b'};"><b>${n}.</b> ${title}</div>`;
+                return `<div style="padding:6px 8px; border-radius:6px; border:1px solid ${cur?'#fbbf24':'#059669'}; background:${cur?'rgba(180,83,9,0.28)':'rgba(6,78,59,0.22)'}; color:${cur?'#fde68a':'#6ee7b7'};">${cur ? '📍 [현재] ' : '✓ '}${nd.location} — ${nd.title}</div>`;
               }).join('')}
             </div>
-            <div style="font-size:12px; font-weight:800; color:#fcd34d; margin-top:4px;">🤝 동료 영입 현황 (${state.companions.length}/4)</div>
-            ${Object.values(COMPANIONS).map(cp => {
-              const joined = state.companions.includes(cp.id);
-              const awakened = (state.bonds[cp.id] || 0) >= 2;
-              return `<div style="font-size:11px; padding:5px 7px; border-radius:6px; background:#0b0e14; border:1px solid ${joined?'#f59e0b':'#262f3f'}; color:${joined?'#f8fafc':'#64748b'};"><b>${cp.name}</b> ${joined ? (awakened ? '★유대각성' : '✓합류') : '(미합류)'} — ${cp.desc}</div>`;
-            }).join('')}
+            <div style="font-size:12px; font-weight:800; color:#fcd34d; margin-top:4px;">🤝 함께하는 동료 (${state.companions.length}명)</div>
+            ${state.companions.length === 0
+              ? `<div style="font-size:11.5px; color:#64748b; padding:6px 0;">아직 합류한 동료가 없습니다.</div>`
+              : state.companions.map(cid => {
+                  const cp = COMPANIONS[cid];
+                  const awakened = (state.bonds[cid] || 0) >= 2;
+                  return `
+                    <div style="display:flex; align-items:center; gap:8px; font-size:11px; padding:6px 8px; border-radius:6px; background:#0b0e14; border:1px solid #f59e0b; color:#f8fafc;">
+                      <img src="${getSprite(cp.spriteKey, 2)}" style="width:24px; height:24px;" class="pixelated" />
+                      <div>
+                        <b>${cp.name}</b> ${awakened ? '<span style="color:#fde68a;">★깊은 유대</span>' : ''}<br/>
+                        <span style="color:#94a3b8;">${cp.desc}</span>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
           </div>
         </div>
       `;
@@ -2494,11 +3110,11 @@
       return `
         <div class="modal-backdrop">
           <div class="modal-box">
-            <b style="font-size:14px; color:#fca5a5;">⚠️ 가방 포화 (${MAX_BAG}/${MAX_BAG}) — 폐기할 장비 선택</b>
+            <b style="font-size:14px; color:#fca5a5;">⚠️ 가방 포화 (${MAX_BAG}/${MAX_BAG}) — 버릴 장비 선택</b>
             ${list.map((it, i) => `
               <div style="display:flex; justify-content:space-between; align-items:center; background:#0b0e14; padding:6px 8px; border-radius:6px; border:1px solid ${i===0?'#fbbf24':'#334155'};">
                 <div style="font-size:11.5px;"><b class="item-name-${it.rarity}">${i===0?'[NEW] ':''}${it.name}</b></div>
-                <button onclick="if('${it.uid}'!==state.overflowItem.uid){const idx=state.player.inventory.findIndex(x=>x.uid==='${it.uid}'); if(idx!==-1) state.player.inventory.splice(idx,1,state.overflowItem);} state.overflowItem=null; state.modal=null; render();" class="btn-mini" style="background:#991b1b; color:#fff;">폐기</button>
+                <button onclick="if('${it.uid}'!==state.overflowItem.uid){const idx=state.player.inventory.findIndex(x=>x.uid==='${it.uid}'); if(idx!==-1) state.player.inventory.splice(idx,1,state.overflowItem);} state.overflowItem=null; state.modal=null; render();" class="btn-mini" style="background:#991b1b; color:#fff;">버리기</button>
               </div>
             `).join('')}
           </div>
@@ -2506,12 +3122,12 @@
       `;
     }
 
-    // INVENTORY MODAL (WEAPON / HELMET / ARMOR / ACCESSORY)
+    // INVENTORY MODAL
     return `
       <div class="modal-backdrop">
         <div class="modal-box">
           <div style="display:flex; justify-content:space-between; align-items:center;">
-            <b style="font-size:14px; color:#6ee7b7;">🎒 장비창 (무기·투구·갑옷·장신구)</b>
+            <b style="font-size:14px; color:#6ee7b7;">🎒 장비창</b>
             <button onclick="state.modal=null; render();" class="btn-mini">닫기 ✕</button>
           </div>
           <div style="display:grid; grid-template-columns:1fr 1fr; gap:5px;">
@@ -2535,7 +3151,7 @@
                 </div>
                 <div style="display:flex; gap:4px; flex-shrink:0;">
                   <button onclick="equipBagItem('${it.uid}')" class="btn-mini" style="background:#059669; color:#fff;">장착</button>
-                  <button onclick="discardBagItem('${it.uid}')" class="btn-mini" style="background:#7f1d1d; color:#fff;">폐기</button>
+                  <button onclick="discardBagItem('${it.uid}')" class="btn-mini" style="background:#7f1d1d; color:#fff;">버리기</button>
                 </div>
               </div>
             `).join('')}
@@ -2549,15 +3165,15 @@
     return `
       <div class="mid-stage" style="justify-content:center; align-items:center; text-align:center; padding:18px;">
         <img src="${getSprite(cls.spriteKey, 5)}" style="width:80px; height:80px;" class="pixelated anim-bob" />
-        <span class="badge" style="background:#451a03; border:1px solid #fbbf24; color:#fcd34d;">CHAPTER 1 CLEAR!</span>
+        <span class="badge" style="background:#451a03; border:1px solid #fbbf24; color:#fcd34d;">CHAPTER 1 CLEAR</span>
         <h2 style="font-size:20px; margin:4px 0; color:#fde68a;">제1장 〈부러진 맹세와 잿빛 성채〉 완수!</h2>
         <p style="font-size:12.5px; color:#e2e8f0; line-height:1.55;">
-          최종 달성: <b>Lv.${state.player.level}/${GLOBAL_MAX_LEVEL} [${cls.name}]</b><br/>
-          습득 스킬: <b>${state.player.learnedSkills.length}종</b> · 합류 동료: <b>${state.companions.length}/4명</b><br/>
-          계승 유물: <b style="color:#f87171;">〈깨진 균열석 조각〉</b> → 제2장 〈서리 첨탑〉(Lv.4→7) 대기!
+          최종 달성: <b>Lv.${state.player.level} [${cls.name}]</b><br/>
+          습득 스킬: <b>${state.player.learnedSkills.length}종</b> · 함께한 동료: <b>${state.companions.length}명</b><br/>
+          품에 거둔 유물: <b style="color:#f87171;">〈깨진 균열석 조각〉</b>
         </p>
         <button onclick="state.screen='CREATE'; state.allocPool=7; state.allocStats={STR:5,AGI:5,WIS:5,INT:5,CHA:5}; render();" class="btn btn-amber center" style="max-width:280px; margin-top:8px;">
-          🔄 다른 클래스·능력치 빌드로 새 여정 플레이
+          🔄 새로운 여정 시작하기
         </button>
       </div>
     `;
